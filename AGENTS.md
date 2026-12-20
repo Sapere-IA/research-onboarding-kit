@@ -12,9 +12,10 @@ This repository is the research-onboarding-kit: it installs a Research Driven De
 
 ## Changing the kit
 
-1. If `todolist.md` exists (gitignored, local-only), it lists the tasks; otherwise ask what to change. If `bugs.md` exists, check its bugs are fixed. Tick what you complete.
+1. Start from `MAINTAINING.md § Resume here` (where work stands, the next step and open questions). If `todolist.md` exists (gitignored, local-only), it lists the tasks; otherwise ask what to change. If `bugs.md` exists, check its bugs are fixed. Tick what you complete.
 2. Keep installable files (agents, skills, templates, policies) harness-neutral: harness names and commands only inside per-harness tables.
 3. Human-facing documents are markdown rendered by `scripts/render.sh` / `scripts/render.ps1` (keep them in sync) with the assets in `templates/render/`. After changing the renderer or an example, re-render the examples: `sh scripts/render.sh experiments notebook experiments/*/`.
 4. Hook scripts keep the shared adapter block byte-identical (`hooks/hooks-policy.md`).
 5. A release bumps `VERSION` and adds a `CHANGELOG.md` entry with **Changes** and **Migration** (the `rdd-update` skill executes the migration steps).
 6. After adding, renaming or deleting files, run `scripts/update-manifest.sh`.
+7. End each session with the maintainer `closing` skill (`.claude/skills/closing/SKILL.md`; other harnesses read and follow it). It updates `MAINTAINING.md`, runs the CI checks, commits and pushes. It is not the shipped `skills/closing/`, which is for research projects.
