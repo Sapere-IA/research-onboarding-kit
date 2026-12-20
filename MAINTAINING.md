@@ -16,18 +16,26 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 _Updated 2026-12-20._
 
-- **State:** `main` at v2.2.0. The maintainer setup and the vendored guide are committed and pushed. No kit (installable) file has changed since v2.2.0.
-- **Next:** start `todolist.md` P0 with `scripts/approve.py` and the `approval.json` format (guide §5.2). Everything else in the list depends on them.
+- **State:** `main` at v2.2.0. The guide v6 copy, `MAINTAINING.md` and the manifest are committed and pushed. No kit (installable) file has changed since v2.2.0.
+- **Next:** start `todolist.md` P0 with `scripts/approve.py` and the `approval.json` format (guide §5.2), including `--via prompt|command`. The approval-by-word hook calls `approve.py`, so it comes right after. Everything else in the list depends on them.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** the approve command and `approval.json`, `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules, CI and CODEOWNERS templates, the read-only skeptic;
-  - **Migration:** the researcher runs `approve.py` once per already-approved card or infra-spec; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
-- **Source for the work:** `maintainer/rdd-sdd-guide-v5.md`, a verbatim copy of the agreed `GUIDE.md` (SHA-256 `c4e21d04…34b4af0a`). Change it only through a new exchange with the SDD session, then copy it again.
-- **Keep in step with the SDD kit:** the shared formats (`approval.json`, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. SDD is setting up the same maintainer tracking in its own repo.
-- **Open:** none.
+  - **Changes:** the approve command and `approval.json`, approval by word (two-step prompt hook with a one-time code, Claude Code/Codex/Cursor), `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules (including nested headless agent runs), CI and CODEOWNERS templates, the read-only skeptic;
+  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`); offer the approval hook; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
+- **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
+- **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0.
+- **Open (verify while implementing, guide §13):** which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt` (its docs page moved) and its headless CLI name; whether the block reason lands in transcript files.
 
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-20 — approval by word (guide v6)
+
+- The maintainer asked that non-technical users approve by typing words in the chat, not by running `approve.py`. Exact phrases are fine; the agent reminds the user of them at every gate.
+- Ran a second exchange with the SDD session in `../rdd-sdd-chat/approval-by-word/` (5 of 6 turns). SDD showed `UserPromptSubmit` also fires on prompts no human typed (scheduled tasks, `/loop`, subagent reports, other sessions), so approval became two steps with a one-time code only the human sees.
+- Applied the agreed text to `GUIDE.md` as v6 and replaced `maintainer/rdd-sdd-guide-v5.md` with `maintainer/rdd-sdd-guide-v6.md`.
+- Updated `todolist.md` (new P0 task "Approval by word", and the related items in P0–P2 and Release) and the 3.0.0 plan above.
+- No installable kit files changed. Local CI checks pass.
 
 ### 2026-12-20 — best-practices review and shared guide
 
@@ -41,6 +49,14 @@ Newest first. One entry per session: what was done, what was decided, and what w
 ## Maintainer decisions
 
 Dated, with the options rejected.
+
+### 2026-12-20 — Approval by word, in two steps
+
+- **Decision:** the human approves by typing an exact phrase in the chat (`approve <ID>`, `approve claim <ID>`, `pre-authorize <ID>`), confirmed by repeating it with a one-time code that only the human sees. A prompt-submit hook runs `approve.py --via prompt`. The agent ends every gate stop with the phrase and the command. The command stays for technical users and where the hook can't run (cloud Project threads, OpenCode, Antigravity).
+- **Rejected:**
+  - command-only approval, because non-technical users can't run it;
+  - a single-step phrase, because the agent can schedule its own prompt and the hook can't tell it from a typed one;
+  - a PR-comment approval path in v6 (needs CI write access; possible later addition).
 
 ### 2026-12-20 — Adopt the shared RDD/SDD guide
 
