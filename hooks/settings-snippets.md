@@ -69,6 +69,24 @@ Two tiers: **advisory** (enable first) and **blocking** (opt-in, once the loop i
 
 `UserPromptSubmit` has no matcher; the script passes every message that isn't an approval phrase. It also fires on prompts no human typed (scheduled tasks, `/loop`, subagent reports, other sessions), which is why approval takes two steps. Pair it with deny rules on nested headless runs (`Bash(claude -p*)`, `Bash(claude --print*)`), which would show the agent the code.
 
+### Check at the end of each turn (blocking, opt-in)
+
+```json
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/on-stop.sh"], "timeout": 600 }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`on-stop.sh` runs `scripts/check.sh record`, or `all` in cloud sessions (`CLAUDE_CODE_REMOTE=true`). To run `all` locally too, the researcher adds `"env": { "RDD_CHECK_ALL": "1" }` to their own `.claude/settings.local.json`, knowing hooks run outside the sandbox. Keep `check.sh` under 10 minutes, or move slow checks to CI.
+
 Results usually land through the run itself, not an agent edit: `post-results-reminder.sh` fires only when the agent writes under `results/`. Add `"Bash"` to a matcher only if the team wants the guards on shell commands too (the scripts then see `rdd_command`, not a file path, and allow).
 
 ## Codex CLI — `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`
@@ -84,6 +102,8 @@ type = "command"
 command = "bash .codex/hooks/block-unapproved-launch.sh"
 timeout = 30
 ```
+
+Check at the end of each turn: `[[hooks.Stop]]` running `on-stop.sh`, `timeout = 600` (verify that Codex sends the agent back on exit 2 and shows `systemMessage` to the human).
 
 Approval by word: `[[hooks.UserPromptSubmit]]` with `command = "bash .codex/hooks/approve-by-word.sh"` (no matcher). Verify that the block message reaches only the human and how it behaves under `codex exec`; deny `codex exec*` for the agent.
 

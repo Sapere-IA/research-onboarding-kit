@@ -35,6 +35,7 @@
 - `hooks/examples/block-frozen-writes.sh`
 - `hooks/examples/block-unapproved-launch.sh`
 - `hooks/examples/frozen-path-warning.sh`
+- `hooks/examples/on-stop.sh`
 - `hooks/examples/post-results-reminder.sh`
 - `hooks/examples/smoke-test-reminder.sh`
 - `hooks/examples/suggest-card.sh`

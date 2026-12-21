@@ -10,10 +10,10 @@ Hook support differs per harness (`reference/harness-primitives.md`):
 
 | Harness | Hook mechanism | Kit support |
 | --- | --- | --- |
-| Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`) | Full: scripts + wiring snippets |
-| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same snippets as Claude Code |
-| Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`) | Full: scripts read Cursor payloads; `RDD_HOOK_OUTPUT=cursor` for JSON denies |
-| Antigravity | `.agents/hooks.json` (`PreToolUse`, `PostToolUse`; tools `write_to_file`, `replace_file_content`) | Full: scripts read `toolCall` payloads; `RDD_HOOK_OUTPUT=antigravity` |
+| Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`) | Full: scripts + wiring snippets |
+| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same snippets as Claude Code (`Stop`: verify) |
+| Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`) | Full: scripts read Cursor payloads; `RDD_HOOK_OUTPUT=cursor` for JSON denies. No Stop hook (CI runs the checks) |
+| Antigravity | `.agents/hooks.json` (`PreToolUse`, `PostToolUse`; tools `write_to_file`, `replace_file_content`) | Full: scripts read `toolCall` payloads; `RDD_HOOK_OUTPUT=antigravity`. No Stop hook (CI runs the checks) |
 | OpenCode | JavaScript plugins in `.opencode/plugins/` (`tool.execute.before/after`); no shell hooks | Via a small plugin that calls the same scripts |
 | Other | none | Nothing installed; rules stay in `AGENTS.md` and the skill (the kit's default posture) |
 
@@ -46,18 +46,20 @@ Rules for adding or adapting a hook:
 
 - Keep the adapter block byte-identical across scripts (CI checks it); put project logic below it and use only the `rdd_*` values.
 - Explicit overrides win, so any script runs without stdin: `RDD_HOOK_FILE=launchers/E012_x.sh bash block-unapproved-launch.sh`.
-- Block only through `rdd_block`, never `exit 2` directly, so the wiring's output format applies. The one exception is `approve-by-word.sh`: its blocks go to the human only (`approve_say`), because `rdd_block`'s Cursor form also tells the agent, and the one-time code must never reach the agent.
+- Block only through `rdd_block`, never `exit 2` directly, so the wiring's output format applies. Two exceptions:
+  - `approve-by-word.sh`: its blocks go to the human only (`approve_say`), because `rdd_block`'s Cursor form also tells the agent, and the one-time code must never reach the agent;
+  - `on-stop.sh`: a Stop event has no tool call to deny, so it sends the agent back with `exit 2` and stderr, and speaks to the human through `systemMessage`. It runs only with `RDD_HOOK_OUTPUT` `exit` or `plain`, and does nothing otherwise.
 - Fail open when `jq` is missing (allow, warn where useful), unless the team explicitly accepts fail-closed.
 - Verify event and payload field names against the installed harness version before enabling.
 
 ## Environment requirements
 
-The scripts are bash and use `jq` to read hook payloads, `experiments/registry.json` and `data/frozen-manifest.json`. `approve-by-word.sh` also needs Python 3 (it runs `scripts/approve.py`). On Windows: Git Bash (or WSL) plus `jq` on `PATH`.
+The scripts are bash and use `jq` to read hook payloads, `experiments/registry.json` and `data/frozen-manifest.json`. `approve-by-word.sh` and `on-stop.sh` also need Python 3 (they run `scripts/approve.py` and `scripts/check.sh`). On Windows: Git Bash (or WSL) plus `jq` on `PATH`.
 
 ## Safety classification
 
 - **Advisory** — observes and suggests. Never blocks, never writes. Safe to enable first.
-- **Blocking** — can stop a tool call. Writes nothing. Enable once the rule is trusted.
+- **Blocking** — can stop a tool call, or send the agent back when it ends its turn. Enable once the rule is trusted. Writes nothing, with one exception: `on-stop.sh` keeps a try counter in `${TMPDIR:-/tmp}/rdd-check-<session_id>.tries` (hook bookkeeping, not project state). Apart from the approval hook, that counter is the only write a blocking hook may make.
 - **Mutating** — changes files or state. The kit ships one, `approve-by-word.sh`, off by default. It writes only:
   - `<unit-dir>/approval.json`, by running `scripts/approve.py --via prompt` after the human typed the phrase and its code;
   - a pending file per project, unit and phrase in `${TMPDIR:-/tmp}/rdd-approve/` (mode 600: the code's salted hash, the bar digest, a 10-minute expiry, the wrong tries), deleted on success, expiry or the third wrong code.
@@ -77,6 +79,7 @@ All are **examples, disabled by default**. Installing the kit enables none.
 | `post-results-reminder.sh` | Advisory | File lands under `results/<ID>/`: reminds to fill Results and Runs from real outputs, update the registry, run the skeptic and re-render. |
 | `block-unapproved-launch.sh` | Blocking (opt-in) | Denies writes to `configs/<ID>.*` or `launchers/<ID>.*` unless the registry says `approved` or later (gate 1). |
 | `block-frozen-writes.sh` | Blocking (opt-in) | Denies writes under any non-retired frozen path. |
+| `on-stop.sh` | Blocking (opt-in) | Stop event. Runs `scripts/check.sh record` (`all` when remote, `CLAUDE_CODE_REMOTE=true`, or when the researcher sets `RDD_CHECK_ALL=1`, knowing hooks run unsandboxed). Check exit 1: sends the agent back with the last 80 lines and "don't work around a check", at most 3 tries per session, then lets it stop with a message to the researcher (the PR lists the failing checks; CI still fails). Check exit 3: lets the agent stop and shows the researcher what to do (the approval phrase and the `approve.py` command); no try is spent. A pass clears the counter. Claude Code; Codex: verify; not Cursor, Antigravity or OpenCode, where CI runs the checks. |
 | `approve-by-word.sh` | Mutating (opt-in) | Prompt-submit event. The human types `approve <ID>`, `approve claim <ID>` or `pre-authorize <ID>` as the whole message: the hook blocks it and shows only the human a summary, the scope, short hashes and a one-time code. The same phrase plus the code runs `scripts/approve.py … --via prompt`, which refuses if the bar changed in between. Both steps are blocked, so neither the phrase nor the code reaches the agent. Messages of at most four words that start with `approve` or `pre-authorize` but aren't a valid form are blocked with the correct phrases; longer messages pass. Needs Python 3 and `jq`; without them it blocks candidate messages and prints the `approve.py` command. Claude Code, Codex and Cursor only (OpenCode and Antigravity have no usable prompt event: command only). |
 
 The experiment ID is the config/launcher basename without its extension (`configs/E012_frozen-encoder.yaml` → `E012_frozen-encoder`).
@@ -84,7 +87,7 @@ The experiment ID is the config/launcher basename without its extension (`config
 ## What the hooks never do
 
 - Confirm a verdict or declare a gate passed (`reference/human-in-the-loop-policy.md`). `approve-by-word.sh` records an approval only after the human typed the phrase and the code it showed them.
-- Launch, delete or upload anything, or change any file other than the two `approve-by-word.sh` writes.
+- Launch, delete or upload anything, or change any file other than the two `approve-by-word.sh` writes and the `on-stop.sh` try counter.
 - Write the card, registry, notebook or memory.
 
 ## Recommended rollout
