@@ -51,6 +51,24 @@ Two tiers: **advisory** (enable first) and **blocking** (opt-in, once the loop i
 }
 ```
 
+### Approval by word (mutating, opt-in)
+
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash .claude/hooks/approve-by-word.sh", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`UserPromptSubmit` has no matcher; the script passes every message that isn't an approval phrase. It also fires on prompts no human typed (scheduled tasks, `/loop`, subagent reports, other sessions), which is why approval takes two steps. Pair it with deny rules on nested headless runs (`Bash(claude -p*)`, `Bash(claude --print*)`), which would show the agent the code.
+
 Results usually land through the run itself, not an agent edit: `post-results-reminder.sh` fires only when the agent writes under `results/`. Add `"Bash"` to a matcher only if the team wants the guards on shell commands too (the scripts then see `rdd_command`, not a file path, and allow).
 
 ## Codex CLI — `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`
@@ -66,6 +84,8 @@ type = "command"
 command = "bash .codex/hooks/block-unapproved-launch.sh"
 timeout = 30
 ```
+
+Approval by word: `[[hooks.UserPromptSubmit]]` with `command = "bash .codex/hooks/approve-by-word.sh"` (no matcher). Verify that the block message reaches only the human and how it behaves under `codex exec`; deny `codex exec*` for the agent.
 
 Project hooks load only after the project is trusted; the researcher reviews them with `/hooks` on first start.
 
@@ -90,6 +110,8 @@ Set `RDD_HOOK_OUTPUT=cursor` for JSON denies (exit 2 also blocks); advisory hook
   }
 }
 ```
+
+Approval by word: add `"beforeSubmitPrompt": [ { "command": "RDD_HOOK_OUTPUT=cursor bash .cursor/hooks/approve-by-word.sh" } ]` (it answers `{"continue": false, "user_message": …}`). Verify the event and its `prompt` field against the installed Cursor version.
 
 Drop the two `block-*` lines for the advisory tier. `CURSOR_PROJECT_DIR` is picked up by the adapter.
 
@@ -122,7 +144,7 @@ Matches Antigravity tool names and expects a stdout JSON decision: set `RDD_HOOK
 }
 ```
 
-The project directory comes from the payload's `workspacePaths[0]`.
+The project directory comes from the payload's `workspacePaths[0]`. Antigravity has no prompt-submit event, so approval is by command only (`python scripts/approve.py <ID>`).
 
 ## OpenCode — `.opencode/plugins/rdd-hooks.js`
 
@@ -163,7 +185,7 @@ export const RddHooks = async ({ directory }) => ({
 })
 ```
 
-Verify tool names (`write`, `edit`) and argument keys (`filePath`) against the installed OpenCode version. Advisory text from `plain` mode goes to the plugin's stderr.
+OpenCode can't reject a prompt, so `approve-by-word.sh` isn't wired here: approval is by command only. Verify tool names (`write`, `edit`) and argument keys (`filePath`) against the installed OpenCode version. Advisory text from `plain` mode goes to the plugin's stderr.
 
 ## Notes
 

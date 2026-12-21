@@ -14,20 +14,34 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-20._
+_Updated 2026-12-21._
 
-- **State:** `main` at v2.2.0. The guide v6 copy, `MAINTAINING.md` and the manifest are committed and pushed. No kit (installable) file has changed since v2.2.0.
-- **Next:** start `todolist.md` P0 with `scripts/approve.py` and the `approval.json` format (guide §5.2), including `--via prompt|command`. The approval-by-word hook calls `approve.py`, so it comes right after. Everything else in the list depends on them.
+- **State:** `main` at v2.2.0, plus work toward 3.0.0, committed and pushed:
+  - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
+  - `hooks/examples/approve-by-word.sh`: the two-step prompt hook (phrase, then phrase plus a one-time code), the kit's first mutating hook, documented in `hooks/hooks-policy.md` and wired in `hooks/settings-snippets.md`;
+  - `templates/docs/infra-spec.md.template` gained a required `## Files to change` section (the module's approved scope).
+
+  No `CHANGELOG.md` entry yet: work between releases is never written there.
+- **Next:** `todolist.md` P0 "Retire an approving feedback file is the gate decision": on an approving feedback file the agent prints the approval phrase and the `approve.py` command, and stops. Files: `skills/research-workflow/` (SKILL, workflow, state machine, doc-format), `skills/closing/SKILL.md`, `reference/human-in-the-loop-policy.md`, `templates/AGENTS.md.template`, the agents `research-lead`, `scribe`, `experiment-designer`, and `usage-prompts.md`. Then the rest of P0: `protected-paths.txt`, `check.sh`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, absolute hook paths, generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's).
+- **Still open on approval by word:** deny rules on nested headless runs (with the deny-rules task), the agent ending each gate stop with the phrase (with the retire task), the installer offering the hook and the Phase 4 smoke test (P2).
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** the approve command and `approval.json`, approval by word (two-step prompt hook with a one-time code, Claude Code/Codex/Cursor), `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules (including nested headless agent runs), CI and CODEOWNERS templates, the read-only skeptic;
-  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`); offer the approval hook; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the infra-spec `Files to change` section, `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules (including nested headless runs), CI and CODEOWNERS templates, the read-only skeptic;
+  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`); existing infra-specs get a `## Files to change` section first; offer the approval hook; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
-- **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0.
-- **Open (verify while implementing, guide §13):** which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt` (its docs page moved) and its headless CLI name; whether the block reason lands in transcript files.
+- **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar`; confirm SDD's readers treat `hashes` keys generically.
+- **Open (verify while implementing, guide §13):** which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt` (its docs page moved), its `prompt` payload field and its headless CLI name; whether the block reason (which holds the one-time code) lands in transcript files.
 
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-21 — approve command and approval by word
+
+- Wrote `scripts/approve.py` (guide §5.2): shared normalization, per-section card hashes, scope copied from the bar, refusals (claim before start, module claim, reserved IDs, bad scope), plus `--preview` / `--expect-digest` for the hook.
+- Wrote `hooks/examples/approve-by-word.sh`: two-step phrase and one-time code, 10-minute expiry, 3 tries, near-miss blocking, human-only output (its own `approve_say`, since `rdd_block`'s Cursor form tells the agent). Documented in `hooks/hooks-policy.md` and `hooks/settings-snippets.md`.
+- Tested both on scratch copies of the examples (including CRLF, a bar change between the two steps, expiry, bash 3.2, Cursor output). Local CI checks pass.
+- Decided the scope and hash-key questions below; added `## Files to change` to the infra-spec template.
+- Left: the deny rules, gate-stop wording, installer offer and Phase 4 parts of approval by word; the rest of P0.
 
 ### 2026-12-20 — approval by word (guide v6)
 
@@ -49,6 +63,15 @@ Newest first. One entry per session: what was done, what was decided, and what w
 ## Maintainer decisions
 
 Dated, with the options rejected.
+
+### 2026-12-21 — Approval scope and hash keys
+
+- **Decision:** an experiment's scope is `configs/<ID>*`, `launchers/<ID>*`, `results/<ID>/**`, plus every repo path in backticks in the card's "Change under test" (hashed, so the scope is approved with the bar). `--scope` only adds patterns.
+- **Rejected:** a new card Scope section (a fifth bar section the SDD session hadn't agreed to); fixed paths only (code changes would need `--scope`, which approval by word can't pass).
+- **Decision:** infra-specs get a required `## Files to change` section; a module's scope is `specs/<module>/**` plus the paths listed there.
+- **Rejected:** backticked paths anywhere in `spec.md` (picks up paths mentioned only for context).
+- **Decision:** one hash per bar section (`card.md#Hypothesis`, …), so `check.sh` can name the section that drifted. To be agreed with the SDD session before 3.0.0.
+- **Rejected:** a single `card.md#bar` hash as in the guide's example.
 
 ### 2026-12-20 — Approval by word, in two steps
 

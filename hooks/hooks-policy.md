@@ -46,19 +46,23 @@ Rules for adding or adapting a hook:
 
 - Keep the adapter block byte-identical across scripts (CI checks it); put project logic below it and use only the `rdd_*` values.
 - Explicit overrides win, so any script runs without stdin: `RDD_HOOK_FILE=launchers/E012_x.sh bash block-unapproved-launch.sh`.
-- Block only through `rdd_block`, never `exit 2` directly, so the wiring's output format applies.
+- Block only through `rdd_block`, never `exit 2` directly, so the wiring's output format applies. The one exception is `approve-by-word.sh`: its blocks go to the human only (`approve_say`), because `rdd_block`'s Cursor form also tells the agent, and the one-time code must never reach the agent.
 - Fail open when `jq` is missing (allow, warn where useful), unless the team explicitly accepts fail-closed.
 - Verify event and payload field names against the installed harness version before enabling.
 
 ## Environment requirements
 
-The scripts are bash and use `jq` to read hook payloads, `experiments/registry.json` and `data/frozen-manifest.json`. On Windows: Git Bash (or WSL) plus `jq` on `PATH`.
+The scripts are bash and use `jq` to read hook payloads, `experiments/registry.json` and `data/frozen-manifest.json`. `approve-by-word.sh` also needs Python 3 (it runs `scripts/approve.py`). On Windows: Git Bash (or WSL) plus `jq` on `PATH`.
 
 ## Safety classification
 
 - **Advisory** — observes and suggests. Never blocks, never writes. Safe to enable first.
 - **Blocking** — can stop a tool call. Writes nothing. Enable once the rule is trusted.
-- **Mutating** — changes files or state. **The kit ships none.** Adding one needs explicit opt-in and a README listing every side effect.
+- **Mutating** — changes files or state. The kit ships one, `approve-by-word.sh`, off by default. It writes only:
+  - `<unit-dir>/approval.json`, by running `scripts/approve.py --via prompt` after the human typed the phrase and its code;
+  - a pending file per project, unit and phrase in `${TMPDIR:-/tmp}/rdd-approve/` (mode 600: the code's salted hash, the bar digest, a 10-minute expiry, the wrong tries), deleted on success, expiry or the third wrong code.
+
+  Adding another mutating hook needs explicit opt-in and a README listing every side effect.
 - **Dangerous** — touches external systems, credentials, git history, clusters or sensitive data. **The kit ships none and recommends against them.**
 
 ## The kit's example hooks
@@ -73,13 +77,14 @@ All are **examples, disabled by default**. Installing the kit enables none.
 | `post-results-reminder.sh` | Advisory | File lands under `results/<ID>/`: reminds to fill Results and Runs from real outputs, update the registry, run the skeptic and re-render. |
 | `block-unapproved-launch.sh` | Blocking (opt-in) | Denies writes to `configs/<ID>.*` or `launchers/<ID>.*` unless the registry says `approved` or later (gate 1). |
 | `block-frozen-writes.sh` | Blocking (opt-in) | Denies writes under any non-retired frozen path. |
+| `approve-by-word.sh` | Mutating (opt-in) | Prompt-submit event. The human types `approve <ID>`, `approve claim <ID>` or `pre-authorize <ID>` as the whole message: the hook blocks it and shows only the human a summary, the scope, short hashes and a one-time code. The same phrase plus the code runs `scripts/approve.py … --via prompt`, which refuses if the bar changed in between. Both steps are blocked, so neither the phrase nor the code reaches the agent. Messages of at most four words that start with `approve` or `pre-authorize` but aren't a valid form are blocked with the correct phrases; longer messages pass. Needs Python 3 and `jq`; without them it blocks candidate messages and prints the `approve.py` command. Claude Code, Codex and Cursor only (OpenCode and Antigravity have no usable prompt event: command only). |
 
 The experiment ID is the config/launcher basename without its extension (`configs/E012_frozen-encoder.yaml` → `E012_frozen-encoder`).
 
 ## What the hooks never do
 
-- Confirm a verdict or declare a gate passed (`reference/human-in-the-loop-policy.md`).
-- Launch, delete, upload or mutate anything.
+- Confirm a verdict or declare a gate passed (`reference/human-in-the-loop-policy.md`). `approve-by-word.sh` records an approval only after the human typed the phrase and the code it showed them.
+- Launch, delete or upload anything, or change any file other than the two `approve-by-word.sh` writes.
 - Write the card, registry, notebook or memory.
 
 ## Recommended rollout

@@ -31,6 +31,7 @@
 - `experiments/E002_example-label-smoothing/card.md`
 - `experiments/registry.html`
 - `experiments/registry.json`
+- `hooks/examples/approve-by-word.sh`
 - `hooks/examples/block-frozen-writes.sh`
 - `hooks/examples/block-unapproved-launch.sh`
 - `hooks/examples/frozen-path-warning.sh`
@@ -62,6 +63,7 @@
 - `reference/research-integrity-policy.md`
 - `reference/session-recovery.md`
 - `results/E001_example-baseline/metrics.json`
+- `scripts/approve.py`
 - `scripts/capture_environment.py`
 - `scripts/check_frozen.py`
 - `scripts/check_placeholders.py`

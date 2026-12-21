@@ -32,6 +32,12 @@ REQ-1: {{REQUIREMENT}}
 
 AT-1: {{TEST}} (REQ-1).
 
+## Files to change
+
+<!-- One path per line in backticks (`src/data/loader.py`, `tests/data/`); a trailing / covers everything below. This is the approved scope: files outside it need a new approval. -->
+
+- `{{FILE_PATH}}`
+
 ## Out of scope
 
 - {{OUT_OF_SCOPE}}
