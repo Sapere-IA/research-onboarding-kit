@@ -19,14 +19,19 @@ _Updated 2026-12-21._
 - **State:** `main` at v2.2.0, plus work toward 3.0.0, committed and pushed:
   - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
   - `hooks/examples/approve-by-word.sh`: the two-step prompt hook (phrase, then phrase plus a one-time code), the kit's first mutating hook, documented in `hooks/hooks-policy.md` and wired in `hooks/settings-snippets.md`;
-  - `templates/docs/infra-spec.md.template` gained a required `## Files to change` section (the module's approved scope).
+  - `templates/docs/infra-spec.md.template` gained a required `## Files to change` section (the module's approved scope);
+  - **the approving feedback file is retired at both experiment gates** (§11). The canonical text is `reference/human-in-the-loop-policy.md` § "How the researcher decides" (phrase/command table, what the agent does at a gate, how it knows). The research-workflow skill, `closing`, the template, three agents, `usage-prompts.md`, README and the review page follow it. Every gate stop ends with the exact phrase and command.
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** `todolist.md` P0 "Retire an approving feedback file is the gate decision": on an approving feedback file the agent prints the approval phrase and the `approve.py` command, and stops. Files: `skills/research-workflow/` (SKILL, workflow, state machine, doc-format), `skills/closing/SKILL.md`, `reference/human-in-the-loop-policy.md`, `templates/AGENTS.md.template`, the agents `research-lead`, `scribe`, `experiment-designer`, and `usage-prompts.md`. Then the rest of P0: `protected-paths.txt`, `check.sh`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, absolute hook paths, generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's).
-- **Still open on approval by word:** deny rules on nested headless runs (with the deny-rules task), the agent ending each gate stop with the phrase (with the retire task), the installer offering the hook and the Phase 4 smoke test (P2).
+- **Next:** the rest of `todolist.md` P0, in this order: `scripts/protected-paths.txt`, `scripts/check.sh` (`record`/`all`, exits 0/1/3), `hooks/examples/on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, absolute hook paths, then generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's). The docs already tell agents that `check.sh record` verifies approval hashes, so `check.sh` comes first.
+- **Not yet consistent with the new gate rule (P1):** `skills/optional/goblin-mode/SKILL.md` and `reference/autonomy-policy.md` § goblin-mode still treat the invocation as both gate decisions; they must require a `pre-authorized` record. `questions.md` line ~110 and `skills/optional/README.md` line 32 say the same and need the same fix.
+- **Unconfirmed by the maintainer (decide or revert):**
+  - the review page's gate buttons were renamed "No changes" / "No dispute" (were "Approve card" / "Confirm verdict"), and the gate box now shows the phrase and command (`templates/render/research.js`, `approveHow`);
+  - plan approval (`plan_approval`) and `none` pages still accept an approving feedback file as the decision, since the plan is not an `approval.json` unit.
+- **Still open on approval by word:** deny rules on nested headless runs (with the deny-rules task), the installer offering the hook and the Phase 4 smoke test (P2).
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the infra-spec `Files to change` section, `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules (including nested headless runs), CI and CODEOWNERS templates, the read-only skeptic;
-  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`); existing infra-specs get a `## Files to change` section first; offer the approval hook; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates (agent prints phrase and command and stops; review-page gate box shows them), the infra-spec `Files to change` section, `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules (including nested headless runs), CI and CODEOWNERS templates, the read-only skeptic;
+  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` gate rules from the template; offer the approval hook; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
 - **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar`; confirm SDD's readers treat `hashes` keys generically.
 - **Open (verify while implementing, guide §13):** which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt` (its docs page moved), its `prompt` payload field and its headless CLI name; whether the block reason (which holds the one-time code) lands in transcript files.
@@ -34,6 +39,13 @@ _Updated 2026-12-21._
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-21 (2) — retire the approving feedback file
+
+- Retired "an approving feedback file is the gate decision" (guide §11): a gate passes only on a matching `approval.json` record; on an approving feedback file or a chat "yes" the agent prints the phrase and the `approve.py` command and stops.
+- Canonical text in `reference/human-in-the-loop-policy.md`; updated the research-workflow skill (SKILL, workflow, state machine, doc-format, examples), `skills/closing/SKILL.md`, `templates/AGENTS.md.template`, `research-lead`, `experiment-designer`, `scribe`, `usage-prompts.md`, README, `output-project-structure.md`, `autonomy-policy.md` (one line) and the example notebook.
+- Review page: gate buttons renamed and the gate box shows the phrase and command (unconfirmed, see Resume here). Examples re-rendered.
+- Local CI checks pass. Left: goblin-mode and the autonomy-policy goblin text (P1); `check.sh`, which the docs now reference.
 
 ### 2026-12-21 — approve command and approval by word
 

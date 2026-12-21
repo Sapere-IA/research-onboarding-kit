@@ -45,7 +45,7 @@ For each item, compare what the file says with what happened and what is on disk
 
 - Write only facts that happened in this session or are visible in the repo. **Never invent results, numbers, run outcomes or decisions**; a run without outputs stays `launched`.
 - Update card sections, plan markers, runs rows, open questions, assumptions and notebook entries directly; keep card frontmatter and the registry record in sync.
-- Gates stay human: never set `approved` or `done`, never mark a gate passed, unless the researcher approved it in this session (in chat or with an approving feedback file); if the record lags behind a real approval, update it and cite the approval.
+- Gates stay human: never set `approved` or `done`, never mark a gate passed, unless the unit's `approval.json` holds a matching record (`start` for `approved`, `claim` for `done`). A chat reply or an approving feedback file is not one. If the status lags behind a record, update it and cite the record's `approved_at`; if a gate is waiting, list the exact phrase and command under **Waiting on**. Never write or edit `approval.json`.
 - Memory writes and decision-log entries: the invocation counts as the researcher's choice of **project memory** under the memory policy (`reference/memory-policy.md` § Closing). Write project-scoped entries (decision logs, `AGENTS.md` facts that changed, the harness's project memory if the project uses one) without asking, and list the exact text of each in the report. Only confirmed facts: an unconfirmed conclusion or proposed verdict is never written to memory. Never write global memory from this skill: list a project-independent lesson as a proposal instead.
 - Re-render every document whose markdown changed: `sh scripts/render.sh <file.md>` (or `sh scripts/render.sh --all`; Windows: `pwsh scripts/render.ps1`).
 
@@ -59,7 +59,7 @@ Use the project's session-handoff location if `AGENTS.md` or `decisions/answers.
 - **Updated:** YYYY-MM-DD
 - **Active experiment(s):** E012_slug (`launched`), E013_slug (`draft`)
 - **Next action:** <one concrete step, e.g. "when results/E012_slug/ has metrics.json, run T4 in its card">
-- **Waiting on:** <job IDs and what to paste back, card approval, verdict confirmation, open question Qn — or "nothing">
+- **Waiting on:** <job IDs and what to paste back, card approval (`approve <ID>` / `python scripts/approve.py <ID>`), verdict confirmation (`approve claim <ID>` / `… --gate claim`), open question Qn — or "nothing">
 - **Uncommitted work:** <summary of git status, or "none">
 - **Notes:** <anything a fresh session would otherwise rediscover the hard way>
 ```

@@ -11,10 +11,12 @@ Short worked examples of the loop. Illustrative — adapt to the project.
    calibration without hurting accuracy); C1 = `encoder.requires_grad=False`, all
    else as `E011`; baseline `E011`; M1 accuracy, M2 ECE; G1 "M2 down ≥ 20%
    relative", G2 "M1 within 0.5 pt". Registry record `draft`; render the card.
-3. ⛔ The researcher reviews `card.html`, changes G1 to 15% and approves in the
-   same feedback file. Because the feedback changed the card, the agent applies
-   it, re-renders and asks again; the second file approves with no changes →
-   `approved`, gates frozen.
+3. ⛔ The agent stops, ending with `approve E012_frozen-encoder` and
+   `python scripts/approve.py E012_frozen-encoder`. The researcher reviews
+   `card.html` and saves feedback changing G1 to 15%; the agent applies it,
+   re-renders and stops again with the same ending. The researcher types
+   `approve E012_frozen-encoder`, then the phrase plus the code → a `start`
+   record in `approval.json`; the agent finds it → `approved`, gates frozen.
 4. Build `configs/E012_frozen-encoder.yaml`, `launchers/E012_frozen-encoder.sh`;
    smoke test (100-sample CPU overfit) passes → `smoke_passed` + Runs row R1.
 5. Cluster job → hand over `sbatch launchers/E012_frozen-encoder.sh`; the
@@ -22,7 +24,8 @@ Short worked examples of the loop. Illustrative — adapt to the project.
 6. Results land in `results/E012_frozen-encoder/`. Skeptic: `BLK-1: one seed —
    variance unverified` → run 3 seeds (Runs R3) and re-check. Fill Results,
    propose "pass on G1 and G2", `analyzed`, render.
-7. ⛔ The researcher confirms the verdict on the page → `done`, `gate_result: pass`.
+7. ⛔ The agent stops with `approve claim E012_frozen-encoder` and its command;
+   the researcher confirms → a `claim` record → `done`, `gate_result: pass`.
 8. Notebook entry, registry row (`actual_cost`), re-render card and registry.
 
 ## Example 2 — classification catches plumbing

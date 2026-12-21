@@ -14,22 +14,29 @@ draft → approved → launched → analyzed → done
 | Status | Meaning | Entered when |
 |---|---|---|
 | `draft` | Card being written | Card created |
-| `approved` | ⛔ Researcher approved; gate criteria frozen | Researcher confirms the card |
+| `approved` | ⛔ Researcher approved; gate criteria frozen | `approval.json` has a matching `start` record |
 | `launched` | Submitted / running (often outside the session) | Smoke test passed + launch/hand-over done |
 | `analyzed` | Real results collected and checked; verdict proposed | Results in `results/<ID>/`, skeptic done |
-| `done` | ⛔ Verdict confirmed; artifacts complete; registry current | Researcher confirms the verdict |
+| `done` | ⛔ Verdict confirmed; artifacts complete; registry current | `approval.json` has a matching `claim` record |
 | `failed` | Run crashed/diverged or gate failed — recorded, not deleted | Honest negative/failure outcome |
 | `abandoned` | Discontinued before completion | Researcher decides to stop it |
 
 ## Transition rules
 
-- `draft → approved` is the **only** way past gate 1 and is **human-only**. No
-  loop, hook, or autonomous run substitutes for it.
+- `draft → approved` is the **only** way past gate 1 and is **human-only**. The
+  evidence is a `start` record in `experiments/<ID>/approval.json` whose hashes
+  match the card, written by the researcher (`approve <ID>`, or
+  `python scripts/approve.py <ID>`); the agent sets `approved` only after it
+  finds one. A chat reply or a feedback file is not the evidence, and no loop,
+  hook, or autonomous run substitutes for it (`reference/human-in-the-loop-policy.md`).
 - `approved → launched` requires a recorded smoke-test pass (`smoke_passed`
   non-null). Expensive launches are human-gated.
 - `launched → analyzed` requires **real** results on disk. A run may instead go
   `launched → failed` (crash, divergence, OOM) — that is a logged outcome.
-- `analyzed → done` is gate 2 and is **human-only** (verdict confirmation). A
+- `analyzed → done` is gate 2 and is **human-only** (verdict confirmation): a
+  `claim` record (`approve claim <ID>`, or
+  `python scripts/approve.py <ID> --gate claim`), which also locks Results and
+  Verdict. A
   proposed verdict of "gate not met" still goes through confirmation and lands as
   `done` (with a negative finding) or `failed`, per the researcher.
 - `→ abandoned` from any state requires a researcher decision and a notebook note

@@ -15,7 +15,7 @@ questions before making project-specific decisions.
 ```text
 Use the research-workflow skill: I want to test <one change> against
 <baseline>. Draft the card, render it, and stop — no configs or launches until I
-approve it on the page.
+approve it (I'll type `approve <ID>` or run `python scripts/approve.py <ID>`).
 ```
 
 ## Classify an ambiguous task
@@ -56,8 +56,11 @@ Use the closing skill, no push.
 
 ## After I approve a card
 
+Approve first: type `approve <ID>`, then the same phrase with the code it
+shows (or run `python scripts/approve.py <ID>`). Then:
+
 ```text
-The card for <ID> is approved. Build the config, launcher, and smoke test. Run
+The card for <ID> is approved; check its approval.json. Build the config, launcher, and smoke test. Run
 the smoke test locally and show me the result. Do not submit the cluster job —
 give me the exact command to run.
 ```
@@ -68,7 +71,7 @@ give me the exact command to run.
 Results for <ID> are in results/<ID>/. Verify them against the card's declared
 gate, run the skeptic to try to refute the verdict, fill the card's Results, and
 propose a verdict, and render the card for me to confirm. Don't declare the gate
-passed.
+passed; end with the phrase and command I use to confirm it.
 ```
 
 ## Reconcile after time away

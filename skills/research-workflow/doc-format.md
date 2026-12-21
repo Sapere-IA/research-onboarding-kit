@@ -30,12 +30,12 @@ Each page opens on an overview — "At a glance" (the `## Summary`), a status st
 
 ## Review on the page → feedback file
 
-Every item with an ID gets review buttons (Accept / Change / Reject / Answer / Comment), and the bottom bar records a page verdict. Its labels follow the decision due:
+Every item with an ID gets review buttons (Accept / Change / Reject / Answer / Comment), and the bottom bar records a page verdict. Its labels follow the decision due. At a ⛔ gate the page only collects what to change: its gate box shows the approval phrase and command, and the approval itself is a record in `approval.json` (`reference/human-in-the-loop-policy.md`).
 
 | Page | Verdict buttons | `gate:` in the file |
 | --- | --- | --- |
-| card, `status: draft` | Approve card / Request changes | `card_approval` (⛔ gate 1) |
-| card, `status: analyzed` | Confirm verdict / Dispute verdict | `verdict_confirmation` (⛔ gate 2) |
+| card, `status: draft` | No changes / Request changes | `card_approval` (⛔ gate 1) |
+| card, `status: analyzed` | No dispute / Dispute verdict | `verdict_confirmation` (⛔ gate 2) |
 | plan, `approval: pending` | Approve plan / Request changes | `plan_approval` |
 | anything else | Approve / Request changes | `none` |
 
@@ -70,7 +70,7 @@ Apply it when asked to read the feedback:
    - `reject` → an assumption gets `[!rejected Rejected]` plus its replacement; a skeptic concern is dismissed with the researcher's reason recorded under it;
    - `change` → edit the item as asked; `comment` → address it or turn it into an open question; `## General` → like a comment.
 3. Re-render, delete the feedback file, and summarize what changed in ≤ 5 lines.
-4. `verdict: approve` with no `change`/`reject` items **is the researcher's decision** for the recorded gate: apply it per `experiment-state-machine.md` (card + registry, notebook entry). If the feedback also changed the document, the approval does not carry over — re-render and ask again. The agent never writes an approving feedback file itself.
+4. At a ⛔ gate (`card_approval`, `verdict_confirmation`), `verdict: approve` **is not a decision**: set nothing, print the exact approval phrase and the `approve.py` command for the gate, and stop. The gate passes only on a matching record in `approval.json`. For `plan_approval` and `none`, an approving file with no `change`/`reject` items is the researcher's decision. The agent never writes an approving feedback file itself.
 
 ## Conciseness
 

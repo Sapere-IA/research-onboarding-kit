@@ -16,6 +16,7 @@ This project uses **Research Driven Development (RDD)**. The unit of work is the
 - **One change per experiment.** Two changes = two cards.
 - **Gates are declared on the card before launch.** Changing them later needs a dated decision entry.
 - **Two human gates ⛔:** the researcher approves the card before any config, launcher or run; the researcher confirms the verdict before a gate counts as passed. The agent proposes; it never declares a gate passed.
+- **Approval is a record the researcher writes**, because the agent must not be able to approve its own work: a gate passes only on a matching record in `<unit-dir>/approval.json`. The researcher types `approve <ID>` (gate 1) or `approve claim <ID>` (gate 2) as the whole message, then the same phrase plus the code it shows, or runs `python scripts/approve.py <ID>` (add `--gate claim` for gate 2). The agent never writes a record or runs `approve.py`, and every gate stop ends with the exact phrase and command. A chat "yes" or a feedback file is not an approval.
 - **No expensive or long compute without approval.** The smoke test passes locally first; cluster and paid runs are handed to the researcher (`{{COMPUTE_POLICY_PATH}}`).
 - **Frozen artifacts never change:** {{FROZEN_LIST_OR_NONE}}. Verify with `scripts/check_frozen.py`; a replacement gets a new name and a decision.
 - **Every run is logged** in the card's Runs table, failures and negative results included.
@@ -26,7 +27,7 @@ This project uses **Research Driven Development (RDD)**. The unit of work is the
 
 - Human-facing documents are **markdown** from `{{HARNESS_DIR}}/skills/research-workflow/templates/docs/` — cards, plan, notebook, analysis reports (`reports/`), infra-specs (`specs/<module>/spec.md`), other notes. Format and budgets: `{{HARNESS_DIR}}/skills/research-workflow/doc-format.md`. Keep them short: Summary ≤ 3 sentences, one sentence per item, each fact once.
 - Render for review with `{{RENDER_COMMAND}} <file.md>` (all: `{{RENDER_COMMAND}} --all`; Windows: `scripts/render.ps1`). The page `<file>.html` is generated — never edit it.
-- The researcher reviews on the page and saves `<file>.feedback.md` (or pastes it). When asked to read the feedback: apply it to the markdown, re-render, delete the file. An approving file with no change/reject items is the researcher's gate decision.
+- The researcher reviews on the page and saves `<file>.feedback.md` (or pastes it). When asked to read the feedback: apply it to the markdown, re-render, delete the file. At a ⛔ gate an approving file decides nothing: print the approval phrase and command, and stop.
 
 ## Commands
 

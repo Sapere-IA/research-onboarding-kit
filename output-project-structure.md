@@ -46,7 +46,7 @@ target-project/
 
 ## Format conventions
 
-- **Markdown with frontmatter** for every human-facing document (cards, plan, notebook, analysis, infra-specs, notes). It is the source of truth; `scripts/render.sh` turns each into an interactive page for review, and the researcher's verdicts come back as `<name>.feedback.md` (`<harness-dir>/skills/research-workflow/doc-format.md`).
+- **Markdown with frontmatter** for every human-facing document (cards, plan, notebook, analysis, infra-specs, notes). It is the source of truth; `scripts/render.sh` turns each into an interactive page for review, and the researcher's review comes back as `<name>.feedback.md` (what to change; gate approvals are `approval.json` records) (`<harness-dir>/skills/research-workflow/doc-format.md`).
 - **Machine state**: `experiments/registry.json`; `validate_registry.py` checks it against card frontmatter and `results/`.
 - **Markdown, agent-facing**: `AGENTS.md`, skills, agents, decisions, project map.
 - **Text**: `configs/*.yaml`, `launchers/*.sh`. **LaTeX**: `paper/` (paper-draft pack).

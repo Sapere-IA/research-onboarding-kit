@@ -12,11 +12,11 @@ The central object is the **experiment card**: one concise markdown file per exp
 
 1. **Classify** the task: infrastructure (an infra-spec with tests), experiment (the card loop) or analysis (a cited report).
 2. **Draft the card.** It has exactly one change under test, a baseline, and metrics and gates declared *before* launch.
-3. ⛔ **The researcher approves the card** on its review page. No config, launcher or run happens before this.
+3. ⛔ **The researcher approves the card** after reviewing its page, by typing `approve <ID>` (then the same phrase with a one-time code) or running `python scripts/approve.py <ID>`. That writes an `approval.json` record the agent never writes. No config, launcher or run happens before this.
 4. **Build the run artifacts:** config, launcher, and a smoke test that must pass locally.
 5. **Launch.** The agent runs cheap local jobs itself. Expensive or cluster jobs are handed to the researcher, the card goes to `launched`, and the agent waits.
 6. **Analyze** real results only. The skeptic tries to refute the result, and every run is logged, failures included.
-7. ⛔ **The researcher confirms the verdict.** The agent proposes; it never declares a gate passed.
+7. ⛔ **The researcher confirms the verdict** the same way (`approve claim <ID>`). The agent proposes; it never declares a gate passed.
 8. **Record** the result in the notebook and the registry.
 
 The two gates sit where research goes expensively or dishonestly wrong: **launching compute** and **making claims**. Reading, plotting, drafting and infrastructure work stay friction-free.
@@ -53,7 +53,7 @@ The renderer needs no runtime: it uses POSIX `sh`, and `render.ps1` covers Windo
 - "Needs your decision"
 - collapsible sections
 
-Every ID'd item has Accept / Change / Reject / Answer / Comment buttons. The researcher clicks **Approve card** (or **Confirm verdict**), saves `card.feedback.md`, and tells the agent to *read the feedback*. The agent applies the feedback to the markdown and re-renders the page. The experiment dashboard, `registry.html`, is rendered from `experiments/registry.json`.
+Every ID'd item has Accept / Change / Reject / Answer / Comment buttons. The researcher marks what to change, saves `card.feedback.md`, and tells the agent to *read the feedback*. The agent applies the feedback to the markdown and re-renders the page. At a ⛔ gate the page's gate box shows the approval phrase and command; saving feedback never approves. The experiment dashboard, `registry.html`, is rendered from `experiments/registry.json`.
 
 Examples: [a card awaiting approval](experiments/E002_example-label-smoothing/card.html) · [a finished card](experiments/E001_example-baseline/card.html) · [the registry](experiments/registry.html) · [the notebook](notebook/NOTEBOOK.html).
 
@@ -116,7 +116,7 @@ Watch this repository's releases (**Watch → Custom → Releases**). To update 
 
 ## Safety model
 
-- **Two human gates** the agent never crosses: card approval and verdict confirmation. An approving feedback file counts as the decision, and the agent never writes one itself.
+- **Two human gates** the agent never crosses: card approval and verdict confirmation. Each is an `approval.json` record the researcher writes, by phrase or by command, hashing what was approved; the agent never writes one, and ends every gate stop with the exact phrase and command.
 - **No expensive compute without approval**, and a smoke test before any cluster job.
 - **Frozen artifacts never change.** A replacement gets a new name and a decision.
 - **Every run is logged** and no metrics are shopped for.

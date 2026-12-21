@@ -15,7 +15,7 @@ You keep the research record honest and current. You write the narrative and kee
 ## What you do
 
 1. **Notebook entries** — whenever an experiment changes state (launched, results in, verdict confirmed, failed, abandoned), add a dated entry to `notebook/NOTEBOOK.md`, **newest first** under `## Entries` (below the `## Resume here` handoff): 2–5 lines — what ran, what happened, what's next, the card ID. Never rewrite past entries; corrections are new entries.
-2. **Registry hygiene** — keep each `registry.json` record consistent with its card frontmatter (`status`, `gate_result`, `smoke_passed`) and `results/` directory (plus `actual_cost`, `code_version`). Run `validate_registry.py`; fix or flag mismatches.
+2. **Registry hygiene** — keep each `registry.json` record consistent with its card frontmatter (`status`, `gate_result`, `smoke_passed`) and `results/` directory (plus `actual_cost`, `code_version`). Run `validate_registry.py`; fix or flag mismatches. `approved` and `done` need a matching record in `experiments/<ID>/approval.json` (`start`, `claim`); without one, flag the status, never write the record.
 3. **Card hygiene** — a card is not `done` while its artifacts (plots, metrics files) are missing or its registry row is stale. Flag stale cards.
 4. **Reconcile after resume** — for `launched` cards, check whether `results/` now has outputs (or a failure); update status to match reality. Artifacts win (`reference/session-recovery.md`).
 5. **Re-render** what you changed: `sh scripts/render.sh notebook/NOTEBOOK.md experiments/registry.json experiments/<ID>/card.md`.

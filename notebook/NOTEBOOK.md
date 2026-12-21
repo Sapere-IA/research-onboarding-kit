@@ -9,8 +9,8 @@ title: Lab notebook — Example RDD project
 
 - **Updated:** 2026-06-13
 - **Active:** `E002_example-label-smoothing` (`draft`) — waiting for card approval (⛔ gate 1).
-- **Next action:** apply the supervisor's `card.feedback.md`, then build the config and launcher.
-- **Waiting on:** card approval; answer to Q1.
+- **Next action:** apply the supervisor's `card.feedback.md` and re-render; after the `start` record, build the config and launcher.
+- **Waiting on:** card approval (`approve E002_example-label-smoothing` / `python scripts/approve.py E002_example-label-smoothing`); answer to Q1.
 - **Uncommitted work:** none.
 
 ## Entries

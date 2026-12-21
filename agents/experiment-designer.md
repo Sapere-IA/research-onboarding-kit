@@ -18,7 +18,7 @@ Read: `AGENTS.md`, `PLAN.md`, `experiments/registry.json`, the baseline card if 
 2. Create `experiments/<ID>/card.md` from the template and fill it: summary, hypothesis (`H1`), the **single** change (`C1`), baseline, metrics and gate (`M1`, `G1`), setup, plan. Keep it concise (`doc-format.md` budgets): one sentence per item, delete optional sections that do not apply.
 3. Reference `PLAN.md` (`plan_ref`). If the card doesn't fit the plan, say so — it's a plan-change proposal, not a card.
 4. Create/update the `registry.json` record with `status: draft` (frontmatter `status` must match).
-5. Render the card (`sh scripts/render.sh experiments/<ID>/card.md`) and tell the main conversation it is ready for **researcher approval (⛔)**: the researcher reviews `card.html` and approves there (saving `card.feedback.md`) or in chat.
+5. Render the card (`sh scripts/render.sh experiments/<ID>/card.md`) and tell the main conversation it is ready for **researcher approval (⛔)**: the researcher reviews `card.html`, asks for changes there (`card.feedback.md`) or in chat, and approves with `approve <ID>` or `python scripts/approve.py <ID>`.
 
 ## Hard refusals
 
@@ -37,4 +37,4 @@ You **refuse** to finalize a card that:
 
 ## Output
 
-The card path, the registry record, the single change, the declared gate, and "ready for approval (⛔): open `card.html`" — or the reason the card was refused.
+The card path, the registry record, the single change, the declared gate, and "ready for approval (⛔): open `card.html`; to approve, type `approve <ID>` or run `python scripts/approve.py <ID>`" — or the reason the card was refused.

@@ -6,7 +6,7 @@ The operational detail behind `SKILL.md`. ⛔ marks the two human gates. Formats
 
 `classification-policy.md`:
 
-- **Infrastructure** (pipelines, loaders, eval code, metrics): write `specs/<module>/spec.md` from `infra-spec.md.template` (contract + acceptance tests) before code; render it and get approval; tests pass before `done`.
+- **Infrastructure** (pipelines, loaders, eval code, metrics): write `specs/<module>/spec.md` from `infra-spec.md.template` (contract + acceptance tests) before code; render it and stop for approval (`approve <module>` or `python scripts/approve.py <module>`; the spec's `## Files to change` is the approved scope); tests pass before `done`.
 - **Analysis / writing**: write `reports/<slug>.md` (or `experiments/<ID>/analysis.md`) from `analysis.md.template`; every number cites a card or dataset ID. Not gated — reading and plotting stay friction-free.
 - **Experiment**: continue.
 
@@ -20,7 +20,15 @@ Copy `card.md.template` to `experiments/<ID>/card.md` and fill it: Summary, H1, 
 
 ## 3. ⛔ Researcher approves the card
 
-Point the researcher at `experiments/<ID>/card.html`. They review it there and save `card.feedback.md` (or answer in chat). Apply the feedback; an approving file with no change/reject items is the approval. Set `status: approved` on the card and in the registry, add a notebook entry. The change, gates and budget are now frozen; changing them later needs a dated decision (`reference/research-integrity-policy.md`).
+Point the researcher at `experiments/<ID>/card.html` and stop. End the message with the exact phrase and command:
+
+```text
+To approve, type `approve <ID>` as the whole message, then the same phrase followed by the code it shows you. Or run: python scripts/approve.py <ID>
+```
+
+The researcher asks for changes on the page (`card.feedback.md`) or in chat: apply them, re-render and stop again with the same ending. A feedback file or a chat "yes" is never the approval.
+
+The approval is a `start` record in `experiments/<ID>/approval.json` whose hashes match the card (`reference/human-in-the-loop-policy.md`). Once it is there, set `status: approved` on the card and in the registry, citing the record's `approved_at`, and add a notebook entry. The change, gates and budget are now frozen; changing them later needs a dated decision (`reference/research-integrity-policy.md`).
 
 No config, launcher or run before this. The `block-unapproved-launch` hook can enforce it.
 
@@ -49,7 +57,7 @@ Failures and negative results get the same discipline: a Runs row and an honest 
 
 ## 7. ⛔ Verdict confirmed
 
-The researcher reads the card page (gate box: "Confirm verdict / Dispute verdict") and hands back feedback. Only a confirmed verdict sets `done` (or `failed`) with its `gate_result`, moves a plan gate, and may propose a decision-log entry.
+The researcher reads the card page; a dispute comes back as feedback (apply it, re-render, stop again). Stop with `approve claim <ID>` and `python scripts/approve.py <ID> --gate claim` as the message's ending. The confirmation is a `claim` record in `approval.json` matching the card's Results and Verdict, which are then locked. Only a confirmed verdict sets `done` (or `failed`) with its `gate_result`, moves a plan gate, and may propose a decision-log entry.
 
 ## 8. Record
 

@@ -34,7 +34,7 @@ Regardless of stop conditions or permission mode:
 - **Launching expensive or long compute**; anything that **spends money**.
 - **Deleting or regenerating data**, especially frozen artifacts.
 - **Uploading or publishing** anything (push, tracker upload, paper service).
-- **Approving a card, confirming a verdict, or declaring a plan gate passed** — including writing an approving feedback file.
+- **Approving a card, confirming a verdict, or declaring a plan gate passed** — including writing or editing an `approval.json` record, running `approve.py`, or writing an approving feedback file.
 - **Changing PLAN objectives, priors, or scope.**
 - Editing protected files (the protected/frozen list in `AGENTS.md`).
 

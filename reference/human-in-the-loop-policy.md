@@ -50,18 +50,48 @@ The loop (`skills/research-workflow/SKILL.md`) has exactly two blocking gates:
    Only a confirmed verdict updates the gate status in the plan and may propose
    a decision-log entry.
 
-**How the researcher decides.** In chat, or on the rendered card
-(`card.html`): the page's verdict bar reads "Approve card" at `draft` and
-"Confirm verdict" at `analyzed`, and saves `card.feedback.md`. An approving
-feedback file with no change/reject items **is** the gate decision; the agent
-records it in the card frontmatter and the registry, citing the file. If the
-same feedback also changed the card, the approval does not carry over — the
-agent applies the changes, re-renders, and asks again. The agent never writes
-an approving feedback file itself.
+**How the researcher decides.** Approval is a record the agent never writes:
+`<unit-dir>/approval.json`, appended by `scripts/approve.py`. The researcher
+writes it in one of two ways, and both give the same record:
+
+- **By word** (where the approval prompt hook is installed): type the phrase as
+  the whole chat message, then the same phrase followed by the one-time code
+  the hook shows. Neither message reaches the agent.
+
+  | Gate | Phrase | Command |
+  | --- | --- | --- |
+  | 1, card or infra-spec | `approve <ID>` | `python scripts/approve.py <ID>` |
+  | 2, verdict | `approve claim <ID>` | `python scripts/approve.py <ID> --gate claim` |
+  | both, goblin-mode | `pre-authorize <ID>` | `python scripts/approve.py <ID> --kind pre-authorized` |
+
+- **By command**: run the command from the table (cloud Project threads,
+  harnesses without the hook, or a declined hook).
+
+**What the agent does at a gate.** It renders the card, says what is being
+approved, and stops. Its message always ends with the exact phrase and the
+command for that gate and ID, so the researcher never has to work out the
+words. It never runs `approve.py`, never writes or edits `approval.json`, and
+never treats a chat reply ("yes", "approved") or a feedback file as the
+decision.
+
+**How the agent knows.** A gate is passed when the unit's `approval.json` holds
+a record whose `gate` list includes it and whose hashes match the card (or
+spec) as it is now (the gate's command with `--preview` prints the current
+short hashes; `scripts/check.sh record` checks them). Only then does
+the agent set `approved` (gate 1) or `done`/`failed` (gate 2) on the card and
+in the registry, citing the record's `approved_at`. If the bar changed after
+the record, the approval no longer holds: render again and ask again.
+
+**The review page** (`card.html`) is still how the researcher tells the agent
+what to change: its buttons save `card.feedback.md`. A feedback file is never
+the gate decision. On a feedback file with `verdict: approve` the agent applies
+any items, sets nothing, prints the phrase and the command, and stops.
 
 A blocking hook for the launch side of gate 1 ships in the kit
 (`block-unapproved-launch.sh`); it is opt-in, and the gates hold whether or not
-a hook enforces them. Gate 2 has no hook substitute.
+a hook enforces them. The approval prompt hook (`approve-by-word.sh`) is also
+opt-in; without it, the command is the way to approve. No blocking hook
+stands in for gate 2.
 
 ## Who approves what
 

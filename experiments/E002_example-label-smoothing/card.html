@@ -1071,11 +1071,21 @@ None yet.
   }
 
   var VERDICT_LABELS = {
-    card_approval: ['Approve card', 'Request changes'],
-    verdict_confirmation: ['Confirm verdict', 'Dispute verdict'],
+    card_approval: ['No changes', 'Request changes'],
+    verdict_confirmation: ['No dispute', 'Dispute verdict'],
     plan_approval: ['Approve plan', 'Request changes'],
     none: ['Approve', 'Request changes']
   };
+
+  // The approval phrase and command for a gate (the page never records the approval itself).
+  function approveHow(id, gate) {
+    var unit = id ? escapeHtml(id) : '&lt;ID&gt;';
+    var phrase = 'approve ' + (gate ? gate + ' ' : '') + unit;
+    var cmd = 'python scripts/approve.py ' + unit + (gate ? ' --gate ' + gate : '');
+    return '<p>To approve, type <code>' + phrase + '</code> as the whole message in the agent chat, ' +
+      'then the same phrase followed by the code it shows you. Or run <code>' + cmd + '</code>. ' +
+      'Saving feedback does not approve.</p>';
+  }
 
   /* ── Overview ──────────────────────────────────────────────────── */
 
@@ -1158,14 +1168,16 @@ None yet.
       parts.push('<section class="gatebox"><h2>⛔ Gate 1 — approve this card</h2>' +
         '<p>Approval freezes the one change, the gate and the budget' + (m.budget ? ' (<code>' + escapeHtml(m.budget) + '</code>)' : '') +
         '. No config, launcher or run happens before it.</p>' + rows.join('') +
-        '<p>Choose <strong>Approve card</strong> or <strong>Request changes</strong> below, then save your feedback.</p></section>');
+        approveHow(m.experiment_id, '') +
+        '<p>To ask for changes, choose <strong>Request changes</strong> below and save your feedback.</p></section>');
     } else if (gate === 'verdict_confirmation') {
       var vid = sectionIdFor(body, /verdict/i);
       var vb = vid ? body.querySelector('#' + vid + ' .sec-body') : null;
       parts.push('<section class="gatebox"><h2>⛔ Gate 2 — confirm the verdict</h2>' +
         '<p>The agent proposes; you decide. Read Results and Skeptic before confirming.</p>' +
         (vb ? vb.innerHTML : '') +
-        '<p>Choose <strong>Confirm verdict</strong> or <strong>Dispute verdict</strong> below, then save your feedback.</p></section>');
+        approveHow(m.experiment_id, 'claim') +
+        '<p>To dispute it, choose <strong>Dispute verdict</strong> below and save your feedback.</p></section>');
     } else if (gate === 'plan_approval') {
       parts.push('<section class="gatebox"><h2>Approve the plan</h2><p>Cards must fit an approved plan. ' +
         'Choose <strong>Approve plan</strong> or <strong>Request changes</strong> below.</p></section>');
