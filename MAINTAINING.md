@@ -14,31 +14,43 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-21._
+_Updated 2026-12-21 (3)._
 
 - **State:** `main` at v2.2.0, plus work toward 3.0.0, committed and pushed:
   - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
   - `hooks/examples/approve-by-word.sh`: the two-step prompt hook (phrase, then phrase plus a one-time code), the kit's first mutating hook, documented in `hooks/hooks-policy.md` and wired in `hooks/settings-snippets.md`;
-  - `templates/docs/infra-spec.md.template` gained a required `## Files to change` section (the module's approved scope);
-  - **the approving feedback file is retired at both experiment gates** (§11). The canonical text is `reference/human-in-the-loop-policy.md` § "How the researcher decides" (phrase/command table, what the agent does at a gate, how it knows). The research-workflow skill, `closing`, the template, three agents, `usage-prompts.md`, README and the review page follow it. Every gate stop ends with the exact phrase and command.
+  - `templates/docs/infra-spec.md.template` has a required `## Files to change` section (the module's approved scope);
+  - the approving feedback file is retired at both experiment gates (§11); canonical text in `reference/human-in-the-loop-policy.md` § "How the researcher decides";
+  - **`scripts/protected-paths.txt`** (default list in the shared syntax; `approval.json` as `/experiments/*/approval.json` and `/specs/*/approval.json`, since `**/` is outside the subset);
+  - **`scripts/check.sh record|all`** (exits 0/1/3, 3 wins), a bash wrapper over **`scripts/check_record.py`**, which imports `approve.py` for hashing. Checks: approval records and hash drift (keys read generically), card status vs records, unapproved work on disk, scope by `Unit:` trailer / branch fallback / active units locally, `check_frozen.py` (3), `validate_registry.py` and `check_placeholders.py` (1), `protected-paths.txt` syntax and sync with CODEOWNERS and the Claude Code deny rules. `all` runs a `project_checks()` stub the installer fills; unconfigured, `all` exits 3.
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** the rest of `todolist.md` P0, in this order: `scripts/protected-paths.txt`, `scripts/check.sh` (`record`/`all`, exits 0/1/3), `hooks/examples/on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, absolute hook paths, then generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's). The docs already tell agents that `check.sh record` verifies approval hashes, so `check.sh` comes first.
-- **Not yet consistent with the new gate rule (P1):** `skills/optional/goblin-mode/SKILL.md` and `reference/autonomy-policy.md` § goblin-mode still treat the invocation as both gate decisions; they must require a `pre-authorized` record. `questions.md` line ~110 and `skills/optional/README.md` line 32 say the same and need the same fix.
+- **Next:** the rest of `todolist.md` P0, in order: `hooks/examples/on-stop.sh` (runs `check.sh record`, `all` when remote or opted in; exit 1 → 2, exit 3 → 0 with the human action; 3 tries per session), `block-unapproved-launch.sh` reading `approval.json`, absolute hook paths and the Stop wiring in `hooks/settings-snippets.md`, `hooks/hooks-policy.md` updates, then generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's).
 - **Unconfirmed by the maintainer (decide or revert):**
-  - the review page's gate buttons were renamed "No changes" / "No dispute" (were "Approve card" / "Confirm verdict"), and the gate box now shows the phrase and command (`templates/render/research.js`, `approveHow`);
-  - plan approval (`plan_approval`) and `none` pages still accept an approving feedback file as the decision, since the plan is not an `approval.json` unit.
+  - the review page's gate buttons renamed "No changes" / "No dispute" and the gate box showing the phrase and command (`templates/render/research.js`, `approveHow`);
+  - plan approval (`plan_approval`) and `none` pages still accept an approving feedback file as the decision;
+  - `check.sh`: a missing CODEOWNERS file or deny rules never generated is a note, not a failure (full sync is required once either exists);
+  - `check.sh`: `*.feedback.md` files are always allowed in the scope check, beside the guide's list (unit dir, registry, notebook, decisions).
+- **Not yet consistent with the new gate rule (P1):** `skills/optional/goblin-mode/SKILL.md`, `reference/autonomy-policy.md` § goblin-mode, `questions.md` ~line 110 and `skills/optional/README.md` line 32 still treat invoking goblin-mode as both gate decisions; they must require a `pre-authorized` record.
 - **Still open on approval by word:** deny rules on nested headless runs (with the deny-rules task), the installer offering the hook and the Phase 4 smoke test (P2).
+- **Notes for later tasks:** the CI template (P1) must check out with `fetch-depth: 0` so `check.sh` can diff against the base; `validate_structure.py` (P2) should learn the new scripts; `instructions.md` Phase 3 must fill `project_checks()` and set `project_checks_configured=1`.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates (agent prints phrase and command and stops; review-page gate box shows them), the infra-spec `Files to change` section, `protected-paths.txt`, `check.sh`, `on-stop.sh`, generated deny rules (including nested headless runs), CI and CODEOWNERS templates, the read-only skeptic;
-  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` gate rules from the template; offer the approval hook; add the new scripts, hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, generated deny rules (including nested headless runs), CI and CODEOWNERS templates, the read-only skeptic;
+  - **Migration:** the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` gate rules from the template; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
-- **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar`; confirm SDD's readers treat `hashes` keys generically.
-- **Open (verify while implementing, guide §13):** which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt` (its docs page moved), its `prompt` payload field and its headless CLI name; whether the block reason (which holds the one-time code) lands in transcript files.
+- **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar` (RDD's `check_record.py` reads keys generically; confirm SDD's readers do too); the guide's `**/approval.json` is outside the shared `protected-paths.txt` subset.
+- **Open (verify while implementing, guide §13):** Claude Code's meaning of a leading `/` in `Edit(...)`/`Write(...)` deny rules (project root or the settings file's folder; `claude_rules()` in `check_record.py` is the one place to change); which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt`, its `prompt` payload field and its headless CLI name; whether the block reason (which holds the one-time code) lands in transcript files.
 
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-21 (3) — protected-paths.txt and check.sh
+
+- Wrote `scripts/protected-paths.txt` (guide §5.4) with the default entries; `approval.json` paths spelled out per unit folder because `**/` is outside the shared syntax.
+- Wrote `scripts/check.sh record|all` (guide §6) over `scripts/check_record.py`: approval records and drift, status vs records, unapproved work, scope attribution, the three existing checks, protected-paths sync. `all` has an installer-filled `project_checks()` and exits 3 until it is configured.
+- Tested on a scratch project: clean pass, bar drift (3), unapproved config (3), out-of-scope file with a base and locally (1), unknown trailer (1), infra module before and after approval, CODEOWNERS and deny-rule gaps (3), malformed record (3), `all` unconfigured / failing / passing (3 / 1 / 0).
+- Proposed but unconfirmed: notes instead of failures for a missing CODEOWNERS or deny rules; `*.feedback.md` always allowed. Left: `on-stop.sh` and the rest of P0.
 
 ### 2026-12-21 (2) — retire the approving feedback file
 

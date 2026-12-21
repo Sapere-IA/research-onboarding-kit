@@ -1,0 +1,49 @@
+# protected-paths.txt: the files that decide what passes.
+#
+# One list, three readers: the deny rules (Edit/Write), CODEOWNERS, and
+# `scripts/check.sh record`, which fails when the three are out of step.
+# The installer adapts this file to the project and to every installed
+# harness (`reference/harness-primitives.md` maps `.claude/` to the others).
+# Only a human changes it, in a reviewed PR.
+#
+# Syntax (shared with the SDD kit; the subset all three readers agree on):
+#   - one pattern per line, anchored at the repo root with a leading `/`;
+#   - `*` matches within one path segment;
+#   - `/**` only at the end, meaning "everything below";
+#   - `#` starts a comment line; no negation (`!`);
+#   - an entry may end with ` [review-only]`: it goes into CODEOWNERS and the
+#     sync check but gets no deny rule, because the agent must be able to
+#     write there under an approved unit (its content is shown to a human
+#     in review).
+# Secret files are never listed here: they get Read deny rules only.
+
+# Harness hooks and settings (Claude Code reference layout).
+/.claude/hooks/**
+/.claude/settings.json
+
+# The check, the approve command and this list.
+/scripts/check.sh
+/scripts/check_record.py
+/scripts/approve.py
+/scripts/protected-paths.txt
+/scripts/check_frozen.py
+/scripts/validate_registry.py
+/scripts/check_placeholders.py
+
+# Approval records, written only by the human (phrase or approve.py).
+/experiments/*/approval.json
+/specs/*/approval.json
+
+# Frozen artifacts: the manifest, plus one line per frozen path in it.
+/data/frozen-manifest.json
+
+# CI and review ownership.
+/.github/workflows/**
+/.github/CODEOWNERS
+
+# Review instructions.
+/.claude/skills/research-workflow/skeptic-checklist.md
+
+# Evaluation and metric code: changing how results are measured changes
+# every verdict that depends on them. One line per path, for example:
+#   /src/eval/** [review-only]

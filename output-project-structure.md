@@ -30,6 +30,9 @@ target-project/
 ├── data/frozen-manifest.json         # (if any artifact is frozen)
 ├── scripts/
 │   ├── render.sh  render.ps1         # markdown → review pages (no runtime needed)
+│   ├── check.sh  check_record.py     # `check.sh record|all`: exit 0 pass, 1 agent-fixable, 3 blocked on a human
+│   ├── protected-paths.txt           # files that decide what passes (deny rules, CODEOWNERS, sync check)
+│   ├── approve.py                    # the researcher records a gate approval (approval.json)
 │   ├── validate_structure.py  validate_registry.py  check_placeholders.py
 │   └── capture_environment.py  check_frozen.py
 └── <harness-dir>/

@@ -65,8 +65,11 @@
 - `results/E001_example-baseline/metrics.json`
 - `scripts/approve.py`
 - `scripts/capture_environment.py`
+- `scripts/check.sh`
 - `scripts/check_frozen.py`
 - `scripts/check_placeholders.py`
+- `scripts/check_record.py`
+- `scripts/protected-paths.txt`
 - `scripts/render.ps1`
 - `scripts/render.sh`
 - `scripts/update-manifest.sh`
