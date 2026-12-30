@@ -28,7 +28,7 @@ _Updated 2026-12-30._
   - **`hooks/settings-snippets.md`** no longer depends on the current directory: Claude Code uses `args` with `${CLAUDE_PROJECT_DIR}`; Codex finds the git root in the command and passes `RDD_PROJECT_DIR`; Antigravity uses `./hooks/` (paths resolve from `.agents/`); OpenCode joins `directory`; Cursor stays relative (project hooks run from the project root).
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** the rest of `todolist.md` P0, in order: the remaining `hooks/hooks-policy.md` updates (bash + `jq` on Windows, the §4 reach table; the counter rule and the Stop hook are done), then generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's).
+- **Next:** the rest of `todolist.md` P0, in order: generated deny rules (including nested headless runs: `claude -p*`, `claude --print*`, `codex exec*`, Cursor's).
 - **Not yet consistent with the new gate rule (P1):** `skills/optional/goblin-mode/SKILL.md`, `reference/autonomy-policy.md` § goblin-mode, `questions.md` ~line 110 and `skills/optional/README.md` line 32 still treat invoking goblin-mode as both gate decisions; they must require a `pre-authorized` record.
 - **Still open on approval by word:** deny rules on nested headless runs (with the deny-rules task), the installer offering the hook and the Phase 4 smoke test (P2).
 - **Notes for later tasks:** the CI template (P1) must check out with `fetch-depth: 0` so `check.sh` can diff against the base; `validate_structure.py` (P2) should learn the new scripts; `instructions.md` Phase 3 must fill `project_checks()` and set `project_checks_configured=1`.
@@ -50,7 +50,8 @@ Newest first. One entry per session: what was done, what was decided, and what w
 - Tested on a copy of the examples: no record, approved, pre-authorized, claim only, wrong unit, malformed and empty files, CRLF, ID suffixes, Cursor and Antigravity output.
 - Rewired every snippet in `hooks/settings-snippets.md` so it works from a subfolder. The guide's `args` form fits only Claude Code: Codex documents no `args` and no project variable. The Antigravity paths were probably wrong before (`.agents/.agents/hooks/`).
 - Tested the Claude Code, Codex and Antigravity commands by hand from a subfolder of a path with a space; not run inside the harnesses.
-- Left: the rest of P0, starting with `hooks/hooks-policy.md`.
+- Finished `hooks/hooks-policy.md`: the reach table (guide §4), the side-effect list named as the approval hook's README, and rollout steps for both.
+- Left in P0: generated deny rules, and the parts of approval by word that depend on them.
 
 ### 2026-12-21 (4) — on-stop.sh, and the unconfirmed choices settled
 

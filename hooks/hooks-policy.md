@@ -11,13 +11,35 @@ Hook support differs per harness (`reference/harness-primitives.md`):
 | Harness | Hook mechanism | Kit support |
 | --- | --- | --- |
 | Claude Code | `.claude/settings.json` → `hooks` (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `Stop`) | Full: scripts + wiring snippets |
-| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same snippets as Claude Code (`Stop`: verify) |
+| Codex CLI | `.codex/hooks.json` or `[hooks]` in `.codex/config.toml`; same events, payload and exit codes as Claude Code; loads once the project is trusted | Full: same scripts and events as Claude Code, with its own command form (`Stop`: verify) |
 | Cursor | `.cursor/hooks.json` (`preToolUse`, `afterFileEdit`) | Full: scripts read Cursor payloads; `RDD_HOOK_OUTPUT=cursor` for JSON denies. No Stop hook (CI runs the checks) |
 | Antigravity | `.agents/hooks.json` (`PreToolUse`, `PostToolUse`; tools `write_to_file`, `replace_file_content`) | Full: scripts read `toolCall` payloads; `RDD_HOOK_OUTPUT=antigravity`. No Stop hook (CI runs the checks) |
 | OpenCode | JavaScript plugins in `.opencode/plugins/` (`tool.execute.before/after`); no shell hooks | Via a small plugin that calls the same scripts |
 | Other | none | Nothing installed; rules stay in `AGENTS.md` and the skill (the kit's default posture) |
 
 The hook **scripts are the same file in every harness**; only the wiring differs (`settings-snippets.md`).
+
+## Where hooks reach
+
+**Hooks don't run in every session. CI is the only enforced layer that does.** Every gate check that matters must also run in CI (`scripts/check.sh all`); hooks give earlier feedback and don't replace it.
+
+For Claude Code (*verify*: not confirmed, test it before relying on it):
+
+| Layer | Local interactive | Local headless (`-p`) | Cloud session, one repo | Cloud Project thread | PR / CI |
+| --- | --- | --- | --- | --- | --- |
+| Instruction file (`AGENTS.md`) | yes | yes | yes | yes | n/a |
+| Skills in the repo | yes | yes (verify) | yes | usually | n/a |
+| Hooks and deny rules in the repo (`.claude/settings.json`) | yes | yes (verify) | yes | **no** | n/a |
+| User settings (personal deny rules, sandbox, auto mode) | yes | yes | **no** | **no** | n/a |
+| OS sandbox | if enabled in user settings | same | the cloud machine is the boundary | same | n/a |
+| Approval by word (`approve-by-word.sh`) | yes | no: nobody is there to type the code (by design) | yes, if repo hooks run there (verify) | **no**: run `approve.py` in a local checkout | n/a |
+| CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes |
+
+CI and branch rules reach a session when its work is pushed as a PR, and they block the merge only if the branch requires them.
+
+Other harnesses: assume hooks run only in local sessions where the project is trusted, until you have tested headless and cloud runs.
+
+Hooks run outside the sandbox, even when the sandbox is on. That is why `on-stop.sh` runs the project's own tests locally only if the researcher opts in.
 
 ## Hook contract
 
@@ -64,7 +86,7 @@ The scripts are bash and use `jq` to read hook payloads, `experiments/registry.j
   - `<unit-dir>/approval.json`, by running `scripts/approve.py --via prompt` after the human typed the phrase and its code;
   - a pending file per project, unit and phrase in `${TMPDIR:-/tmp}/rdd-approve/` (mode 600: the code's salted hash, the bar digest, a 10-minute expiry, the wrong tries), deleted on success, expiry or the third wrong code.
 
-  Adding another mutating hook needs explicit opt-in and a README listing every side effect.
+  This list is the hook's README: the installer shows both writes to the researcher when it offers the hook. Adding another mutating hook needs explicit opt-in and the same kind of list, naming every side effect.
 - **Dangerous** — touches external systems, credentials, git history, clusters or sensitive data. **The kit ships none and recommends against them.**
 
 ## The kit's example hooks
@@ -94,8 +116,9 @@ The experiment ID is the config/launcher basename without its extension (`config
 
 1. Install the scripts as examples; enable nothing.
 2. Ask which hooks to enable; confirm bash and `jq` on every machine.
-3. Enable the advisory tier first.
-4. Add the blocking tier once the team trusts the loop.
+3. Check which kinds of session the project uses against "Where hooks reach"; where hooks don't run, rely on CI.
+4. Enable the advisory tier first.
+5. Add the blocking tier once the team trusts the loop. Try a write each hook should deny.
 
 ## Before enabling a hook, record
 
