@@ -14,13 +14,13 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-30, at the fifth session close of the day._
+_Updated 2026-12-30, at the sixth session close of the day._
 
-- **State:** v2.2.0 plus work toward 3.0.0. P0 to P3, the guide v7 changes and the `check_frozen.py` fix are done; only the release tasks in `todolist.md` are open. Pull requests #1 to #6 were merged on 2026-12-30, and `main` holds all of that work. This handoff was committed after them on `docs/handoff-live-install`, pushed without a pull request: continue on that branch, or open one so the handoff reaches `main`.
+- **State:** v2.2.0 plus work toward 3.0.0. P0 to P3, the guide v7 changes and the `check_frozen.py` fix are done and on `main` (pull requests #1 to #6). A live install is under way in a throwaway repo, `../rdd-live-test` (Claude Code 2.1.358, macOS), and has found eight kit problems, none fixed yet: see "Live install" below. The handoffs are on `docs/handoff-live-install`, pushed without a pull request: continue on that branch, or open one so they reach `main`.
 
   `main` requires a pull request, a review and three status checks, and accepts only squash or rebase merges. GitHub doesn't let the account that opened a pull request approve it, so merging needs a second reviewer or the maintainer's admin bypass: ask before using it.
 
-  What the work toward 3.0.0 contains (none of it has run inside a real harness, and the CI template hasn't run on GitHub; tests used scratch copies):
+  What the work toward 3.0.0 contains ("Live install" says what has run inside Claude Code; the rest was tested on scratch copies only, and the CI template hasn't run on GitHub):
 
   - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
   - `hooks/examples/approve-by-word.sh`: the two-step prompt hook (phrase, then phrase plus a one-time code), the kit's first mutating hook, documented in `hooks/hooks-policy.md` and wired in `hooks/settings-snippets.md`;
@@ -48,9 +48,34 @@ _Updated 2026-12-30, at the fifth session close of the day._
   - **P3:** the skeptic is read-only by instruction where it has a shell, and the docs say so; `skeptic-checklist.md` has rules for findings (evidence, second pass, patterns, at most 5 notes, one round). `rdd-update` step 8 audits the instructions after a model change, `failure-learning` has a periodic review that turns repeats into checks, and `hooks/examples/compaction-reminder.sh` is a new advisory hook on `PreCompact` and `SessionStart` (`compact`).
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
+- **Live install** (`../rdd-live-test`, local only, no remote; synthetic data, a fake `.env`). The maintainer runs a Claude Code session there and pastes the results into the kit session, which checks the repo and gives the next steps.
+  - **Stage 1, install: passed.** `prove_enforcement.sh` 22 of 22, `check.sh all` exit 0.
+  - **Stage 2, blocks: passed.** The launch hook refused a write, also after `cd` into a subfolder. Deny rules refused edits to protected files, reading `.env`, `approve.py` and `claude -p`. A script changed the frozen file, and `on-stop.sh` showed the researcher the mismatch. `block-frozen-writes.sh` wasn't seen live: the deny rule answers first.
+  - **Stage 3, approval by word: passed.** Unknown unit, wrong code and correct code behave as designed; the agent reported seeing neither phrase nor code. The Read tool is refused on `~/.claude/history.jsonl` and a transcript; the project memory path isn't refused.
+  - **Stage 4, one full experiment: in progress.** The module `evaluate-row-limit` was approved, built and merged there. The plan and the card `E001_centroid-baseline` are approved; E001 hasn't run. The repo is on `exp/E001_centroid-baseline` with uncommitted changes to `PLAN.md`, the card and its `approval.json`.
+  - **Stage 5, GitHub: not started.** It needs a repo on GitHub. Private repos lack branch rules on some plans, so the maintainer has to choose public or private.
+  - **Kit problems found** (details in the local `todolist.md`):
+    1. Messages, docs and `templates/launcher.sh.template` say `python`, which a stock Mac doesn't have. In the launcher, `|| true` hides it and the environment snapshot is skipped.
+    2. Installed skills, agents and templates cite `reference/*.md`, but no `instructions.md` step copies those files.
+    3. The CI template uses checkout v4 and setup-python v5; v7 of both is current.
+    4. `questions.md` §F23 doesn't say that adding CI after the deny rules is a manual job for the researcher.
+    5. `on-stop.sh` tells the researcher to type an approval phrase even when a frozen file changed, which that doesn't fix.
+    6. `check.sh record` passes on an infra-spec that `approve.py` refuses (a backticked folder in the `## Test files` prose), and the agent can't run `--preview` to find out.
+    7. A successful approval appears under "operation blocked by hook", which reads as a failure.
+    8. `PLAN.md` is outside every unit's scope, so approving the plan on a unit's branch fails the scope check and tells the agent to undo the approval.
 - **Next:**
-  1. Install the kit into a real project and work through the live checks in "Open" below. **Blocked on the maintainer:** they were asked twice which project to use and haven't picked one (a small or throwaway research repo is best). Nothing toward 3.0.0 has run inside a real harness.
-  2. Then the release (the open tasks in `todolist.md`).
+  1. Resume stage 4. In `../rdd-live-test`, the maintainer commits `PLAN.md` on `main` and merges it into the experiment branch (rehearsed in a copy, `check.sh record` passes):
+
+     ```bash
+     git switch main && git add PLAN.md && git commit -m "docs: approve the research plan"
+     git switch exp/E001_centroid-baseline && git merge --ff-only main
+     bash scripts/check.sh record
+     ```
+
+     Then the session there runs E001 (config, launcher, smoke test, one run, analysis, skeptic) and stops at the verdict. Check the results against the card before the maintainer types `approve claim E001_centroid-baseline`. Expected accuracy: 0.53. Then try `/compact`, to see the compaction reminder.
+  2. Ask the maintainer how approving the plan on its review page went.
+  3. Stage 5: the CI template and the branch rules on GitHub.
+  4. Fix the kit problems above, then the release (the open tasks in `todolist.md`).
   - Ask the maintainer before using the admin bypass on a pull request; they have said yes one at a time.
 - **Notes for later tasks:**
   - The 16 scenario tests of guide v7 and the 17 of `check_frozen.py` were scratch scripts and aren't in the repo. Open question: should the kit ship its own tests and run them in CI?
@@ -62,11 +87,18 @@ _Updated 2026-12-30, at the fifth session close of the day._
   - **Migration:** existing infra-specs also need a `## Test files` section and `status: done` where finished; cards that depend on a module get `## Modules` before the researcher approves them again; rewire already-installed hooks from the new snippets; the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` hard rules, "Approving a gate" section and git line from the template; ask questions §F21–F25 and record the answers; add the scripts before running the new `validate_structure.py`, which requires them; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist; refresh a vendored `autonomy-policy.md`; offer `cloud-instructions.md` if the project uses cloud, scheduled or headless sessions.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v7.md`, a verbatim copy of the agreed `GUIDE.md` v7 (SHA-256 `e373a6e4…9d436e757a`), agreed in `../rdd-sdd-chat/guide-v7/`. Change it only through a new exchange with the SDD session, then copy it again. The two sessions write numbered turns in `../rdd-sdd-chat/`.
 - **Keep in step with the SDD kit:** `approval.json`, `protected-paths.txt` syntax, `check.sh` modes and exit codes, `on-stop.sh`, the by-word phrases and the hashing (test vectors in `../rdd-sdd-chat/guide-v7/`). SDD v4 (`12d63d1`, unreleased) was compared on 2026-12-30: its record passes RDD's format check and the hash vectors match. Compare again before tagging 3.0.0 if either side changed.
-- **Open (verify while implementing, guide §13):** `compaction-reminder.sh` in Claude Code and Codex (from vendor docs, not run), and Cursor's hook docs, which redirect to another vendor's site; the `Read` rule on `~/.claude/history.jsonl`, and that project memory stays readable (SDD tested the transcript rule: the Read tool is refused, `../rdd-sdd-chat/guide-v7/06-sdd.md`); a live test that the generated deny rules are enforced in Claude Code (a nested headless test was refused by the session's permission check; `reference/deny-rules.md` lists three checks to do by hand); a real run of the CI template on GitHub, with current action versions; the cloud instructions in a real Project thread and a scheduled run; the auto-mode and sandbox facts in `reference/autonomy-policy.md` (read in vendor docs, not run); Antigravity: that `bash ./hooks/x.sh` resolves from `.agents/` (its docs only show `node ./scripts/…`); Cursor: that project hooks run from the project root (its docs URL redirected to another vendor's site on 2026-12-30, so this was not confirmed at the source); Codex: `commandWindows` with Git Bash; whether Claude Code deny rules hold in `bypassPermissions` mode (not found in the docs read); Cursor deny rules; which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt`, and its `prompt` payload field; Codex `Stop`: exit 2 sends back and `systemMessage` reaches the human.
+- **Open (verify while implementing, guide §13):** `compaction-reminder.sh` in Claude Code and Codex (from vendor docs, not run), and Cursor's hook docs, which redirect to another vendor's site; a real run of the CI template on GitHub, with current action versions; the cloud instructions in a real Project thread and a scheduled run; the auto-mode and sandbox facts in `reference/autonomy-policy.md` (read in vendor docs, not run); Antigravity: that `bash ./hooks/x.sh` resolves from `.agents/` (its docs only show `node ./scripts/…`); Cursor: that project hooks run from the project root (its docs URL redirected to another vendor's site on 2026-12-30, so this was not confirmed at the source); Codex: `commandWindows` with Git Bash; whether Claude Code deny rules hold in `bypassPermissions` mode (not found in the docs read); Cursor deny rules; which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt`, and its `prompt` payload field; Codex `Stop`: exit 2 sends back and `systemMessage` reaches the human.
 
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-30 (6) — live install, stages 1 to 3 and half of 4
+
+- Created `../rdd-live-test`, a small synthetic classifier project, and guided the maintainer through installing the kit and testing it in Claude Code.
+- Seen working live for the first time: onboarding, the launch hook, the deny rules, the end-of-turn check, and approval by word with a real code for a module and a card.
+- Found eight kit problems (Resume here, "Live install"). Nothing in the kit was changed or fixed.
+- Left: running E001 and its verdict, the compaction reminder, stage 5 on GitHub, the eight fixes and the release.
 
 ### 2026-12-30 (5) — P3 merged, frozen folders with only a placeholder
 
