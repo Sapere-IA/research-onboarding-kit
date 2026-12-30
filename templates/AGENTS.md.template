@@ -13,21 +13,36 @@ This project uses **Research Driven Development (RDD)**. The unit of work is the
 
 ## Hard rules
 
-- **One change per experiment.** Two changes = two cards.
-- **Gates are declared on the card before launch.** Changing them later needs a dated decision entry.
-- **Two human gates ⛔:** the researcher approves the card before any config, launcher or run; the researcher confirms the verdict before a gate counts as passed. The agent proposes; it never declares a gate passed.
-- **Approval is a record the researcher writes**, because the agent must not be able to approve its own work: a gate passes only on a matching record in `<unit-dir>/approval.json`. The researcher types `approve <ID>` (gate 1) or `approve claim <ID>` (gate 2) as the whole message, then the same phrase plus the code it shows, or runs `python scripts/approve.py <ID>` (add `--gate claim` for gate 2). The agent never writes a record or runs `approve.py`, and every gate stop ends with the exact phrase and command. A chat "yes" or a feedback file is not an approval.
-- **No expensive or long compute without approval.** The smoke test passes locally first; cluster and paid runs are handed to the researcher (`{{COMPUTE_POLICY_PATH}}`).
-- **Frozen artifacts never change:** {{FROZEN_LIST_OR_NONE}}. Verify with `scripts/check_frozen.py`; a replacement gets a new name and a decision.
-- **Every run is logged** in the card's Runs table, failures and negative results included.
-- **Data sensitivity:** {{DATA_SENSITIVITY_RULES}}. Never upload, print or commit: {{NEVER_LIST}}.
-- **Domain constraints:** {{DOMAIN_SPECIFIC_CONSTRAINTS}}.
+- **One change per experiment** (two changes = two cards), because with two you can't tell which one moved the metric.
+- **Gates are declared on the card before launch**, and changing one later needs a dated decision entry, because a gate chosen after seeing the result always passes.
+- **Two human gates ⛔:** the researcher approves the card before any config, launcher or run, and confirms the verdict before a gate counts as passed, because these are the points where a mistake costs compute or becomes a false claim.
+- **Only the researcher writes an approval**, because an agent that can approve its own work has no gate (see "Approving a gate").
+- **Protected files are changed only by the researcher:** the ones listed in `scripts/protected-paths.txt`, except `[review-only]` entries, because they decide what passes. If one blocks you or looks wrong, stop and report it instead of working around it.
+- **No expensive or long compute without approval**, because it can't be refunded: the smoke test passes locally first, and cluster and paid runs are handed to the researcher (`{{COMPUTE_POLICY_PATH}}`).
+- **Frozen artifacts never change:** {{FROZEN_LIST_OR_NONE}}, because every earlier result was measured against them. Verify with `scripts/check_frozen.py`; a replacement gets a new name and a decision.
+- **Every run is logged** in the card's Runs table, failures and negative results included, because leaving them out makes the rest look better than it is.
+- **A pull request lists every check that still fails**, with its output, because a reviewer can't weigh a failure they aren't told about. The researcher merges.
+- **Data sensitivity:** {{DATA_SENSITIVITY_RULES}}. Never upload, print or commit: {{NEVER_LIST}}, because a leak can't be undone.
+- **Domain constraints:** {{DOMAIN_SPECIFIC_CONSTRAINTS_WITH_REASONS}}.
+
+## Approving a gate
+
+A gate passes only on a matching record in `<unit-dir>/approval.json`. The researcher writes it in one of two ways:
+
+| Gate | Typed in the chat, as the whole message | Or run in a terminal |
+| --- | --- | --- |
+| 1, card or infra-spec | `approve <ID>` | `python scripts/approve.py <ID>` |
+| 2, verdict | `approve claim <ID>` | `python scripts/approve.py <ID> --gate claim` |
+
+Typing takes two steps: the phrase, then the same phrase followed by the code it shows. {{APPROVAL_BY_WORD_STATUS}}
+
+At a gate, stop and end your message with the exact phrase and command for that ID. Never write `approval.json` or run `approve.py`. A "yes" in the chat or a feedback file is not an approval.
 
 ## Documents
 
 - Human-facing documents are **markdown** from `{{HARNESS_DIR}}/skills/research-workflow/templates/docs/` — cards, plan, notebook, analysis reports (`reports/`), infra-specs (`specs/<module>/spec.md`), other notes. Format and budgets: `{{HARNESS_DIR}}/skills/research-workflow/doc-format.md`. Keep them short: Summary ≤ 3 sentences, one sentence per item, each fact once.
 - Render for review with `{{RENDER_COMMAND}} <file.md>` (all: `{{RENDER_COMMAND}} --all`; Windows: `scripts/render.ps1`). The page `<file>.html` is generated — never edit it.
-- The researcher reviews on the page and saves `<file>.feedback.md` (or pastes it). When asked to read the feedback: apply it to the markdown, re-render, delete the file. At a ⛔ gate an approving file decides nothing: print the approval phrase and command, and stop.
+- The researcher reviews on the page and saves `<file>.feedback.md` (or pastes it). When asked to read the feedback: apply it to the markdown, re-render, delete the file. An approving file decides nothing at a ⛔ gate (see "Approving a gate").
 
 ## Commands
 
