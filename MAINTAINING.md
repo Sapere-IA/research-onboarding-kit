@@ -14,9 +14,9 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-30, in the fifth session of the day._
+_Updated 2026-12-30, at the fifth session close of the day._
 
-- **State:** v2.2.0 plus work toward 3.0.0. P0 to P3, the guide v7 changes and the `check_frozen.py` fix are done; only the release tasks in `todolist.md` are open. Pull requests #1 to #5 were merged on 2026-12-30. The `check_frozen.py` fix is on `fix/frozen-placeholder-folder`, in its own pull request to `main` (check with `gh pr list`).
+- **State:** v2.2.0 plus work toward 3.0.0. P0 to P3, the guide v7 changes and the `check_frozen.py` fix are done; only the release tasks in `todolist.md` are open. Pull requests #1 to #6 were merged on 2026-12-30, and `main` holds all of that work. This handoff was committed after them on `docs/handoff-live-install`, pushed without a pull request: continue on that branch, or open one so the handoff reaches `main`.
 
   `main` requires a pull request, a review and three status checks, and accepts only squash or rebase merges. GitHub doesn't let the account that opened a pull request approve it, so merging needs a second reviewer or the maintainer's admin bypass: ask before using it.
 
@@ -49,9 +49,9 @@ _Updated 2026-12-30, in the fifth session of the day._
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
 - **Next:**
-  1. Merge the `check_frozen.py` pull request. Ask the maintainer before using the admin bypass; they have said yes one pull request at a time.
-  2. Install the kit into a real project (the maintainer has to pick one; a small or throwaway research repo is best) and work through the live checks in "Open" below. Nothing toward 3.0.0 has run inside a real harness.
-  3. Then the release.
+  1. Install the kit into a real project and work through the live checks in "Open" below. **Blocked on the maintainer:** they were asked twice which project to use and haven't picked one (a small or throwaway research repo is best). Nothing toward 3.0.0 has run inside a real harness.
+  2. Then the release (the open tasks in `todolist.md`).
+  - Ask the maintainer before using the admin bypass on a pull request; they have said yes one at a time.
 - **Notes for later tasks:**
   - The 16 scenario tests of guide v7 and the 17 of `check_frozen.py` were scratch scripts and aren't in the repo. Open question: should the kit ship its own tests and run them in CI?
   - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
@@ -70,11 +70,11 @@ Newest first. One entry per session: what was done, what was decided, and what w
 
 ### 2026-12-30 (5) — P3 merged, frozen folders with only a placeholder
 
-- Merged #5 with the maintainer's admin bypass for the review.
+- Merged #5 and #6 with the maintainer's admin bypass for the review.
 - Reproduced and fixed the `check_frozen.py` item: in a fresh clone, a gitignored frozen folder with only a `.gitkeep` failed as a checksum mismatch. It is now `NOT VERIFIED`.
 - Found on the way: `--write` froze a folder with only a placeholder as if it were the data. It now refuses.
 - Tested in 17 scratch scenarios and through `check.sh record` in a scratch clone, not in a real project.
-- Left: merging the fix, a live install (the maintainer has to pick the project), and the release.
+- Left: a live install (the maintainer has to pick the project), and the release.
 
 ### 2026-12-30 (4) — pull requests merged, guide v7, P3 finished
 
