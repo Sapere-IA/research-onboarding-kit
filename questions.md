@@ -107,7 +107,7 @@ The kit's files use the Claude Code layout as the reference; `reference/harness-
     - long sessions → `context-audit`; large or fast-changing repo → `project-map`;
     - fast-moving ML libraries/APIs → `dependency-freshness`.
     - `goblin-mode` is never suggested: install it only when the researcher asks
-      for it by name, confirm what it relaxes (invocation = both gate decisions,
+      for it by name, confirm what it relaxes (one `pre-authorize <ID>` = both gate decisions,
       cheap-local launches within the card budget, feature branch + PR without
       asking, 3 fix attempts, no time cap) and record it in `decisions/answers.md`.
     Present them in the themed bundles of `skills/optional/README.md` (≤ 4 options

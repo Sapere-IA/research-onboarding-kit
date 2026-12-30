@@ -1,7 +1,7 @@
 ---
 name: goblin-mode
-description: Run one experiment card (or infra-spec) end to end with no human checkpoints — the invocation is the researcher's decision at both RDD gates — until it is approved, built, smoke-tested, launched within budget, analyzed, its verdict recorded, the notebook and registry current, everything committed and pushed on a feature branch with a pull request, and the repo closed so a fresh session can pick up the next card. Use when the researcher says "goblin mode", "just run E012", or wants an experiment taken as far as it can go unattended.
-argument-hint: "[experiment ID or infra module — empty = next eligible card]"
+description: Run one experiment card (or infra-spec) end to end with no human checkpoints, after the researcher has pre-authorized both RDD gates for it (`pre-authorize <ID>`), until it is built, smoke-tested, launched within budget, analyzed, its verdict recorded, the notebook and registry current, everything committed and pushed on a feature branch with a pull request, and the repo closed so a fresh session can pick up the next card. Use when the researcher says "goblin mode", "just run E012", or wants an experiment taken as far as it can go unattended.
+argument-hint: "[pre-authorized experiment ID or infra module]"
 ---
 
 # Goblin mode — one card, as far as it goes, unattended
@@ -16,25 +16,53 @@ feature branch with a pull request and a clean handoff — never a merge, never
 a confirmed claim in paper text.
 
 This skill is a **recorded autonomy exception** (`reference/autonomy-policy.md`
-§ "Recorded exception: goblin-mode"). It applies only when the researcher
-invokes it explicitly, only to the one card named, and only for the session in
-which it was invoked. Everything it relaxes is listed here; everything else in
+§ "Recorded exception: goblin-mode"). It applies only when the researcher has
+pre-authorized the card and invokes the skill explicitly, only to the one card
+named, and only for the session in which it was invoked. Everything it relaxes is listed here; everything else in
 the RDD loop, the human-in-the-loop, compute-budget, frozen-artifacts and
 integrity policies still holds.
 
-## What the invocation means
+## The pre-authorization
 
-Invoking this skill on a card is the researcher's explicit, in-advance decision
-at **both** gates for that card, and the pre-authorization of the git actions in
-§ Git. Record it, never assume it. In the card frontmatter and the registry
-record:
+**Invoking this skill approves nothing**, because the agent can invoke a skill
+itself. The decision at **both** gates is a record the researcher writes
+beforehand in `<unit-dir>/approval.json`, with `kind: pre-authorized`, in one
+of two ways:
+
+```text
+Type `pre-authorize <ID>` as the whole message, then the same phrase followed by the code it shows you. Or run: python scripts/approve.py <ID> --kind pre-authorized
+```
+
+Before touching anything, check the record:
+
+1. `<unit-dir>/approval.json` has a record for this ID with
+   `kind: pre-authorized` whose `gate` list holds `start` and `claim` (an infra
+   module: `start` only). A `human` record is not enough: it covers one gate,
+   and the researcher expects to be asked at the other.
+2. `scripts/check.sh record` reports no failure for this ID. A stale hash means
+   the text changed after the researcher approved it.
+
+If either fails, stop. End the message with the line above, with the real ID
+filled in. Never run `approve.py`, never write or edit `approval.json`, and
+never take "goblin mode", "go" or "yes" in the chat as the pre-authorization.
+
+The record hashes the card's Hypothesis, Change under test, Baseline, and
+Metrics and gate (an infra module: the whole `spec.md`), and lists the paths
+the run may change (`scope`). Both are fixed for the run: if the work needs a
+change to that text or a path outside the scope, stop early (§ When the run
+stops early) and ask for a new pre-authorization.
+
+The invocation itself pre-authorizes only the git actions in § Git.
+
+In the card frontmatter and the registry, explain what happened. These notes
+are for readers; the evidence is the record:
 
 ```yaml
-approved_by: <researcher name from git config user.name, or the card's approver>
-approved_at: <ISO timestamp of the invocation>
-approval_note: "Gate 1 passed in advance by goblin-mode invocation; the card was not human-reviewed before launch."
+approved_by: <the record's approver>
+approved_at: <the record's approved_at>
+approval_note: "Both gates pre-authorized for goblin-mode (approval.json); the card was not human-reviewed before launch."
 verdict_confirmed_by: goblin-mode   # set at gate 2
-verdict_note: "Verdict proposed by the agent and recorded by goblin-mode invocation; not human-confirmed. Reopen to dispute."
+verdict_note: "Verdict proposed by the agent under a pre-authorization; not human-confirmed. Reopen to dispute."
 ```
 
 Both notes are mandatory. A reader of the card, the registry or the notebook
@@ -81,7 +109,8 @@ has outputs continues from § 6.
 - **Immediate stops** (no retry): a hook denies an action; a permission prompt
   is denied or cannot be answered; a question the skill may not decide alone
   (§ Deciding alone); the card turns out to touch a never-autonomous area
-  (§ Refuse to start) that the draft did not reveal.
+  (§ Refuse to start) that the draft did not reveal; the work needs a change to
+  the approved text or a path outside the approved scope.
 - **No time or turn cap** beyond what the harness enforces. The researcher
   accepted this at install time; record it in `decisions/answers.md`.
 
@@ -89,8 +118,14 @@ has outputs continues from § 6.
 
 Check before touching anything, and stop with a one-line reason if any holds:
 
-- The argument names a card that does not exist, or is `done`, `failed` or
-  `abandoned` (a re-run is a new `__v2` card — draft it instead if asked).
+- No valid pre-authorization for this ID (§ The pre-authorization). End with the
+  phrase and the command.
+- No ID was given. Name the next eligible card (`research-workflow` § Standard
+  execution step 1) and end with its phrase and command: the researcher chooses
+  the card, not the agent.
+- The card or infra-spec does not exist (offer to draft it with
+  `research-workflow`; the researcher pre-authorizes it once it is written), or
+  is `done`, `failed` or `abandoned` (a re-run is a new `__v2` card).
 - The card does not fit `PLAN.md` (`plan_ref` missing or the plan phase is not
   open): that is a plan-change proposal and plans are the researcher's.
 - The launch needs paid cloud, a paid API quota, or exceeds the card's or the
@@ -98,8 +133,8 @@ Check before touching anything, and stop with a one-line reason if any holds:
   Build config, launcher and smoke test anyway, then end in state B with the
   exact hand-over command.
 - `git status` shows uncommitted researcher changes (git-discipline rule 2:
-  never overwrite them). Untracked, gitignored artifacts and `results/` do not
-  count.
+  never overwrite them). Untracked, gitignored artifacts, `results/` and the
+  card's own folder (the new `approval.json` is there) do not count.
 - The card's change or setup touches frozen artifacts, deletes or regenerates
   data, uploads anything external, or edits protected files from `AGENTS.md`.
   Run the normal loop instead and stop at gate 1 for a human.
@@ -116,11 +151,10 @@ After that message no question goes to the researcher until the final report.
 
 ### 1. Select the card
 
-`$ARGUMENTS` is one experiment ID or infra module. If empty, pick the next
-eligible card exactly as `research-workflow` § Standard execution step 1 does,
-and name it in the announcement. Classify first (`classification-policy.md`):
+`$ARGUMENTS` is one pre-authorized experiment ID or infra module. Classify first
+(`classification-policy.md`):
 
-- **Infrastructure:** the loop is `infra-spec` → approval-by-invocation →
+- **Infrastructure:** the loop is pre-authorized `infra-spec` →
   code and tests → tests pass → `done`. Steps 3–4 and 6–7 below apply with the
   spec in place of the card; there is no launch and no verdict.
 - **Analysis:** not gated; goblin-mode adds nothing — run the normal procedure.
@@ -133,14 +167,18 @@ recorded, use `rdd/<id-lowercase>` from the project's default branch.
 
 ### 3. Card
 
-- No card yet, or `draft`: write or finish it per `research-workflow`
-  (`card.md.template`, `doc-format.md`). The `experiment-designer` rules hold:
-  exactly one `C1`, declared `M*`/`G*`, a baseline, a budget, a `plan_ref`.
-- A pending `card.feedback.md`: apply it first (`doc-format.md` § Feedback).
+- Check it against the `experiment-designer` rules: exactly one `C1`, declared
+  `M*`/`G*`, a baseline, a budget, a `plan_ref`. A gap in the approved sections
+  stops the run. Other sections (Plan, Assumptions, Runs) may be completed per
+  `research-workflow` (`doc-format.md`).
+- A pending `card.feedback.md`: apply it first (`doc-format.md` § Feedback),
+  unless it changes an approved section: then apply it, render, and stop for a
+  new pre-authorization.
 - Resolve open questions and assumptions per § Deciding alone.
 - Add or update the registry record, render, then set `approved` on the card
-  and in the registry with the gate-1 fields from § What the invocation means,
-  and write the notebook entry. Commit: `card: <ID> approved via goblin-mode`.
+  and in the registry with the gate-1 fields from § The pre-authorization,
+  and write the notebook entry. Commit with `approval.json`:
+  `card: <ID> pre-authorized, goblin-mode`.
 
 ### 4. Build and smoke-test
 
@@ -177,8 +215,8 @@ retry of the design.
 ### 7. Record the verdict
 
 Set `done` (gate met or an honest negative) or `failed` with `gate_result`,
-`actual_cost`, `code_version` and the gate-2 fields from § What the invocation
-means, in the card and the registry. Notebook entry, re-render card and
+`actual_cost`, `code_version` and the gate-2 fields from § The
+pre-authorization, in the card and the registry. Notebook entry, re-render card and
 registry, `python scripts/validate_registry.py`.
 
 Still propose-only even here: do **not** move a `PLAN.md` gate, write
@@ -198,15 +236,19 @@ what to paste back.
 
 ### 9. Push and open the PR
 
-1. Push the branch to the remote.
+1. Run `scripts/check.sh record`. Fix what it calls fixable (exit 1). On exit 3,
+   stop and report what the researcher must do. Then push the branch.
 2. Build the PR description with the `git-discipline` conventions: summary of
    the change under test, the card path, status reached, checks run (smoke
-   test, validators), a **Goblin mode** section (both gates passed by
-   invocation, auto-decided questions and assumptions, fix attempts used,
+   test, validators), a **Goblin mode** section (both gates
+   pre-authorized, not human-reviewed, with the record's `approver` and
+   `approved_at`; auto-decided questions and assumptions, fix attempts used,
    budgeted vs actual cost), and the proposed follow-ups from § 7.
 3. Open the PR against the project's default branch with the available tooling
    (a permission-gated CLI call or a configured MCP). If none is available or
    allowed, put the full PR text in the final report instead — not a failure.
+   Label the PR `pre-authorized`; if labels can't be set, start its title with
+   `[pre-authorized]`.
 4. Commit `chore: link PR for <ID>` with the PR URL in the card's Runs or
    notes, push again. The tree must be clean after this.
 
@@ -216,6 +258,7 @@ what to paste back.
 Goblin mode — <ID> <title> · end state A|B
 ✓/✗ card <status> (gate_result: <value>, validate_registry: green)
 ✓/✗ plan items [x] · runs logged · skeptic resolved
+✓/✗ pre-authorized by <approver> at <approved_at> · check.sh record: exit <n>
 ✓/✗ budget: <actual> / <budgeted>
 ✓/✗ notebook entries · re-rendered
 ✓/✗ branch <name> pushed · PR <url or "text below">
@@ -271,13 +314,14 @@ Leave the record better than a crash would:
 
 Pre-authorized by the invocation, within the project's git policy: create the
 feature branch, commit on it, push it, open one PR. Reference the card ID in
-every commit message; check diffs for secrets and for large result files
+every commit message, and end it with a `Unit: <ID>` trailer (`check.sh` uses it
+to match changes to the approved scope); check diffs for secrets and for large result files
 (`results/` stays out of git unless the project tracks it) before each commit.
 
 Still forbidden: committing or pushing to the default or any protected
 branch, merging the PR, force-pushing, rewriting shared history, skipping or
 disabling hooks, deleting branches, touching stashes or other branches,
-uploading results to a tracker or paper service.
+uploading results to a tracker or paper service, writing `approval.json`.
 
 ## Per-harness persistence
 
@@ -305,7 +349,8 @@ proceed.
   normal loop and hand over the command.
 - A card the researcher wants to read before anything is built, or a verdict
   that will move a plan gate or enter the paper — confirm those by hand.
-- Several cards at once: run goblin-mode once per card, each on its own branch.
+- Several cards at once: pre-authorize and run each one separately, each on its
+  own branch.
 - Projects whose git policy forbids agent pushes without a recorded decision.
 
 ## Installation notes
@@ -313,8 +358,9 @@ proceed.
 - Installing this pack is the recorded decision that relaxes the autonomy and
   human-in-the-loop policies' gate items **for this skill only**. Record in
   `decisions/answers.md` (and `decisions/workflow-decisions.md` if the
-  `decision-log` pack is installed): the pack is installed, invocation counts
-  as both gate decisions, cheap-local launches within the card budget are
+  `decision-log` pack is installed): the pack is installed, a
+  `pre-authorized` record (never the invocation) counts as both gate decisions,
+  cheap-local launches within the card budget are
   allowed, feature branch + PR only, 3 fix attempts, no time cap. If cluster
   launches within budget are also pre-authorized, say so there explicitly.
 - Fill the branch convention, default branch and PR tooling in the project's

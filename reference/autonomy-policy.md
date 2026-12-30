@@ -61,11 +61,13 @@ An unbounded loop is a policy violation even when read-only.
 
 The optional `goblin-mode` skill pack (`skills/optional/goblin-mode/`) is the one sanctioned way to cross the two RDD gates and reach a pushed branch without a human checkpoint. Installing it is the recorded decision this policy requires, and the exception is narrow:
 
-- It applies only when the researcher invokes the skill explicitly, to the one card named, in that session. Nothing in it extends to loops, routines, Stop hooks or headless runs started for other reasons.
-- The invocation **is** the gate decision, at both gates: it is written to the card frontmatter and the registry with notes saying the card was not human-reviewed before launch and the verdict was not human-confirmed. Those notes don't satisfy `block-unapproved-launch`, which needs the researcher's `pre-authorized` record in `approval.json`.
+- It applies only when the researcher has pre-authorized the card and invokes the skill explicitly, to the one card named, in that session. Nothing in it extends to loops, routines, Stop hooks or headless runs started for other reasons.
+- The gate decision, at both gates, is the `pre-authorized` record the researcher writes in `approval.json` before the run, by typing `pre-authorize <ID>` and confirming with the code, or by running `python scripts/approve.py <ID> --kind pre-authorized`. The invocation approves nothing, because an agent can invoke a skill itself. Without a valid record the skill refuses to start.
+- The card frontmatter and the registry carry notes saying the card was not human-reviewed before launch and the verdict was not human-confirmed. They explain; the record is the evidence.
+- The run can't change the approved text or leave the approved scope: it stops and asks for a new pre-authorization.
 - The skeptic still runs; blocking concerns still block. Results come only from real outputs.
 - Compute: cheap-local launches within the card's declared budget and the project budget. Cluster or paid launches only if a recorded decision in `decisions/` pre-authorizes them, and never over budget; otherwise the run ends `launched` with the exact hand-over command.
-- Git: feature branch, commits, push and one PR. Never a merge, a force-push, the default or a protected branch, or a disabled hook.
+- Git: feature branch, commits, push and one PR, labeled `pre-authorized`. Never a merge, a force-push, the default or a protected branch, or a disabled hook.
 - Still never autonomous, even inside goblin-mode: spending money, deleting or regenerating data, frozen artifacts, uploading results anywhere but the git remote, moving a `PLAN.md` gate, changing plan objectives or scope, writing paper claims, memory or decision-log writes (propose-only), and any open question about the hypothesis, change, gate criteria or budget — the run stops instead.
 - Bounds are declared in the skill: 3 consecutive fix attempts per failure, immediate stop on hook or permission denial.
 
