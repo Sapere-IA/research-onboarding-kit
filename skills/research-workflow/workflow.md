@@ -51,7 +51,7 @@ No smoke test defined yet → cluster submissions stay blocked until it is (`ref
 When `results/<ID>/` has outputs:
 
 - Check them against the declared M*/G*, with sanity, calibration and seed-variance checks.
-- Run the **skeptic** (`skeptic-checklist.md`): it tries to refute the result and returns `BLK-n` / `NBK-n` lines for the Skeptic section. Blocking concerns go back to the analyst first.
+- Run the **skeptic** (`skeptic-checklist.md`): it tries to refute the result and returns `BLK-n` / `NBK-n` lines; the main conversation writes them in the Skeptic section. Blocking concerns go back to the analyst first. After a fix, the re-review covers only what changed.
 - Fill Results from real outputs, write the proposed verdict, set `analyzed`, render.
 
 Failures and negative results get the same discipline: a Runs row and an honest verdict.

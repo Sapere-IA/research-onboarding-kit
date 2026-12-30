@@ -208,7 +208,8 @@ When `results/<ID>/` has outputs (`research-workflow` workflow § 6): check them
 against the declared `M*`/`G*` with sanity, calibration and seed-variance
 checks; run the skeptic (`skeptic-checklist.md`, as a subagent where the
 harness supports one, inline otherwise). Blocking concerns (`BLK-n`) go back to
-analysis and count as fix attempts; after the 3rd unresolved round, stop and
+analysis and count as fix attempts, and each re-review covers only what changed;
+after the 3rd unresolved round, stop and
 leave the card `analyzed` with the concerns listed. Fill Results from real
 outputs only, write the proposed verdict, set `analyzed`, render, commit.
 
