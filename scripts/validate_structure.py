@@ -40,6 +40,14 @@ def required(h: str, sk: str) -> list[tuple[str, bool]]:
         (f"{h}/agents", True),
         (f"{h}/context/project-map.md", False),
         ("scripts/render.sh", False),
+        # check.sh record exits 3 when any of these is missing
+        ("scripts/check.sh", False),
+        ("scripts/check_record.py", False),
+        ("scripts/approve.py", False),
+        ("scripts/protected-paths.txt", False),
+        ("scripts/check_frozen.py", False),
+        ("scripts/validate_registry.py", False),
+        ("scripts/check_placeholders.py", False),
     ]
 
 
@@ -47,10 +55,9 @@ def recommended(h: str) -> list[tuple[str, bool]]:
     return [
         ("scripts/render.ps1", False),
         (f"{h}/rdd-kit-manifest.json", False),
-        ("scripts/validate_registry.py", False),
-        ("scripts/check_frozen.py", False),
         ("scripts/capture_environment.py", False),
-        ("scripts/check_placeholders.py", False),
+        ("scripts/deny_rules.py", False),
+        ("scripts/codeowners.py", False),
     ]
 
 

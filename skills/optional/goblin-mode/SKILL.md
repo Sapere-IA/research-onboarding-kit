@@ -136,7 +136,8 @@ Check before touching anything, and stop with a one-line reason if any holds:
   never overwrite them). Untracked, gitignored artifacts, `results/` and the
   card's own folder (the new `approval.json` is there) do not count.
 - The card's change or setup touches frozen artifacts, deletes or regenerates
-  data, uploads anything external, or edits protected files from `AGENTS.md`.
+  data, uploads anything external, or edits files listed in
+  `scripts/protected-paths.txt`.
   Run the normal loop instead and stop at gate 1 for a human.
 - The project's git policy in `AGENTS.md` forbids the agent from pushing or
   opening PRs and no recorded decision allows goblin-mode to. The run may still
@@ -163,7 +164,9 @@ After that message no question goes to the researcher until the final report.
 ### 2. Branch
 
 Follow the branch convention from the git policy in `AGENTS.md`. If none is
-recorded, use `rdd/<id-lowercase>` from the project's default branch.
+recorded, use `exp/<ID>` (an infra module: `infra/<module>`) from the project's
+default branch, with the ID written exactly as its folder is: `check.sh` reads
+the unit from the branch name, and upper and lower case count.
 
 ### 3. Card
 

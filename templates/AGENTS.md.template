@@ -80,7 +80,7 @@ Defined in `{{HARNESS_DIR}}/agents/`. Use them as subagents where supported; oth
 
 - Hooks: {{HOOKS_POLICY}}
 - MCPs and external CLIs: {{MCP_POLICY}}
-- Git: {{GIT_POLICY}}
+- Git: {{GIT_POLICY}} Branches are `<kind>/<ID>-<slug>` and a commit for one unit ends with `Unit: <ID>` (exact upper and lower case), because `scripts/check.sh` uses both to match files to the approved scope.
 
 ## Context and session recovery
 

@@ -92,6 +92,8 @@ Explain every ✗ in one line.
 
 Show `git status` and a short summary of the diff, then commit the session's work following the project's git policy (`AGENTS.md`, and the `git-discipline` skill if installed): its branch rules, message convention and attribution. Use one commit per logical change when the policy asks for it; otherwise one commit.
 
+- End the message with `Unit: <ID>` when the commit belongs to one experiment or infra module: `scripts/check.sh` uses it to match the files to the approved scope. Work on two units goes in two commits.
+
 - Stage only files this session produced or changed. Leave out anything that looks like a secret or credential (`.env`, keys, tokens), sensitive or embargoed data, large generated or binary files, anything the `.gitignore` or the frozen-artifacts policy keeps out of git (`results/`, checkpoints, raw data), and unrelated changes that were already there before the session; list them in the report.
 - Never modify, move or delete anything under `results/` or a frozen artifact to make the commit work.
 - If a commit hook fails, fix the cause and commit again; never bypass hooks (`--no-verify` or equivalent).
