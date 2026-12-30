@@ -54,6 +54,7 @@
 - `reference/cli-vs-mcp-policy.md`
 - `reference/compute-budget-policy.md`
 - `reference/context-economy.md`
+- `reference/deny-rules.md`
 - `reference/dependency-freshness-policy.md`
 - `reference/frozen-artifacts-policy.md`
 - `reference/harness-primitives.md`
@@ -70,6 +71,7 @@
 - `scripts/check_frozen.py`
 - `scripts/check_placeholders.py`
 - `scripts/check_record.py`
+- `scripts/deny_rules.py`
 - `scripts/protected-paths.txt`
 - `scripts/render.ps1`
 - `scripts/render.sh`

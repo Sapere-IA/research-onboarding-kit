@@ -76,8 +76,7 @@ decision.
 
 **How the agent knows.** A gate is passed when the unit's `approval.json` holds
 a record whose `gate` list includes it and whose hashes match the card (or
-spec) as it is now (the gate's command with `--preview` prints the current
-short hashes; `scripts/check.sh record` checks them). Only then does
+spec) as it is now (`scripts/check.sh record` compares them). Only then does
 the agent set `approved` (gate 1) or `done`/`failed` (gate 2) on the card and
 in the registry, citing the record's `approved_at`. If the bar changed after
 the record, the approval no longer holds: render again and ask again.

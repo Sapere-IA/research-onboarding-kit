@@ -1,6 +1,6 @@
 # protected-paths.txt: the files that decide what passes.
 #
-# One list, three readers: the deny rules (Edit/Write), CODEOWNERS, and
+# One list, three readers: the deny rules (Edit), CODEOWNERS, and
 # `scripts/check.sh record`, which fails when the three are out of step.
 # The installer adapts this file to the project and to every installed
 # harness (`reference/harness-primitives.md` maps `.claude/` to the others).
@@ -26,6 +26,7 @@
 /scripts/check_record.py
 /scripts/approve.py
 /scripts/protected-paths.txt
+/scripts/deny_rules.py
 /scripts/check_frozen.py
 /scripts/validate_registry.py
 /scripts/check_placeholders.py

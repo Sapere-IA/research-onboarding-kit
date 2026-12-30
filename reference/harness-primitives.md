@@ -21,6 +21,7 @@ The kit's own layout uses the Claude Code names (`.claude/`, `CLAUDE.md`) as the
 | Hook stdin: file path | `.tool_input.file_path` | `.tool_input.file_path` | `.file_path` (afterFileEdit) / `.tool_input` (preToolUse) | `output.args.filePath` (plugin API) | `.toolCall.args.TargetFile` |
 | Hook block | exit 2 + stderr, or `hookSpecificOutput.permissionDecision: deny` | exit 2 + stderr, or `hookSpecificOutput.permissionDecision: deny` | exit 2, or stdout `{"permission":"deny"}` | `throw new Error(reason)` | stdout `{"decision":"deny","reason":"…"}` |
 | Project dir for hooks | `CLAUDE_PROJECT_DIR` | `.cwd` in stdin | `CURSOR_PROJECT_DIR` | `directory` in plugin context | `.workspacePaths[0]` in stdin |
+| Deny rules (`reference/deny-rules.md`) | `permissions.deny` in `.claude/settings.json` | `.codex/rules/*.rules` (command prefixes only) | verify | `permissions` in `opencode.json` (V2) | user-level only |
 | MCP config | `.mcp.json` | `[mcp_servers.<name>]` in `.codex/config.toml` | `.cursor/mcp.json` | `"mcp"` block in `opencode.json` | `.agents/mcp_config.json` (`mcpServers`) |
 | Context inspection / compaction | `/context`, `/compact [focus]` | `/compact` | summarize from the chat UI | `/compact` (alias `/summarize`) | new conversation; no compaction command documented |
 

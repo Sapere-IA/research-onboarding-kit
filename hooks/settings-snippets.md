@@ -69,7 +69,7 @@ Hooks run in the session's current directory, which changes when the agent runs 
 }
 ```
 
-`UserPromptSubmit` has no matcher; the script passes every message that isn't an approval phrase. It also fires on prompts no human typed (scheduled tasks, `/loop`, subagent reports, other sessions), which is why approval takes two steps. Pair it with deny rules on nested headless runs (`Bash(claude -p*)`, `Bash(claude --print*)`), which would show the agent the code.
+`UserPromptSubmit` has no matcher; the script passes every message that isn't an approval phrase. It also fires on prompts no human typed (scheduled tasks, `/loop`, subagent reports, other sessions), which is why approval takes two steps. Pair it with deny rules on nested headless runs (`Bash(claude -p*)`, `Bash(claude --print*)`), which would show the agent the code (`reference/deny-rules.md`).
 
 ### Check at the end of each turn (blocking, opt-in)
 
@@ -109,7 +109,7 @@ Use the same command for every other script, changing only the file name. In `.c
 
 Check at the end of each turn: `[[hooks.Stop]]` running `on-stop.sh`, `timeout = 600` (verify that Codex sends the agent back on exit 2 and shows `systemMessage` to the human).
 
-Approval by word: `[[hooks.UserPromptSubmit]]` with the same command form for `approve-by-word.sh` (no matcher). Verify that the block message reaches only the human and how it behaves under `codex exec`; deny `codex exec*` for the agent.
+Approval by word: `[[hooks.UserPromptSubmit]]` with the same command form for `approve-by-word.sh` (no matcher). Verify that the block message reaches only the human and how it behaves under `codex exec`; deny `codex exec` for the agent (`reference/deny-rules.md`).
 
 Project hooks load only after the project is trusted; the researcher reviews them with `/hooks` on first start.
 

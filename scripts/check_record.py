@@ -57,6 +57,7 @@ NEEDS_START = {"approved", "launched", "analyzed", "done"}
 ALWAYS_ALLOWED = ("experiments/registry.json", "notebook/**", "decisions/**")
 CODEOWNERS_PATHS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 REVIEW_ONLY = " [review-only]"
+APPROVE_RULE = "Bash(*approve.py*)"
 
 OUT_OF_SCOPE = (
     "Undo the out-of-scope edits by editing the files back, or, if the work "
@@ -443,8 +444,12 @@ def check_codeowners(root: Path, entries: list[tuple[str, bool]], report: Report
 
 
 def claude_rules(pattern: str) -> list[str]:
-    """The Claude Code deny rules generated from one protected-paths entry."""
-    return [f"Edit({pattern})", f"Write({pattern})"]
+    """The Claude Code deny rules generated from one protected-paths entry.
+
+    Edit rules cover every built-in editing tool. Write(path) is accepted by
+    Claude Code but never matches, so it isn't generated or required.
+    """
+    return [f"Edit({pattern})"]
 
 
 def check_deny_rules(root: Path, entries: list[tuple[str, bool]], report: Report) -> None:
@@ -466,10 +471,12 @@ def check_deny_rules(root: Path, entries: list[tuple[str, bool]], report: Report
         report.note(f"protected: no deny rules from protected-paths.txt in {harness}/settings.json")
         return
     missing = [r for p, ro in entries if not ro for r in claude_rules(p) if r not in deny]
+    if APPROVE_RULE not in deny:
+        missing.append(APPROVE_RULE)
     blocking = [r for p, ro in entries if ro for r in claude_rules(p) if r in deny]
     if missing:
         report.fail(3, "protected", f"{harness}/settings.json lacks deny rules for: {', '.join(missing)}. "
-                                    "The researcher regenerates them from scripts/protected-paths.txt")
+                                    "The researcher runs `python scripts/deny_rules.py --write`")
     if blocking:
         report.fail(3, "protected", f"{harness}/settings.json denies [review-only] paths, which the agent must be "
                                     f"able to write: {', '.join(blocking)}")
