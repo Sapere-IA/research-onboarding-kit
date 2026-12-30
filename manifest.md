@@ -109,6 +109,7 @@
 - `templates/AGENTS.md.template`
 - `templates/CLAUDE.md.template`
 - `templates/ci/rdd-check.yml.template`
+- `templates/cloud-instructions.md.template`
 - `templates/config.yaml.template`
 - `templates/decisions/answers.md.template`
 - `templates/decisions/architecture-decisions.md.template`

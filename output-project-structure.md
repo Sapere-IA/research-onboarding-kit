@@ -44,6 +44,7 @@ target-project/
     │   ├── bro/  closing/  rdd-update/
     │   └── <optional packs>/
     ├── context/project-map.md
+    ├── context/cloud-instructions.md # (cloud, scheduled or headless use) text the researcher pastes
     ├── hooks/                        # only if hooks were approved
     ├── settings.json                 # (Claude Code) only if hooks/MCPs are configured
     └── rdd-kit-manifest.json         # kit version, harness block, installed-file hashes
