@@ -10,11 +10,14 @@ matrix is probably infrastructure.
 ### Infrastructure task → mini-SDD path
 Code whose job is to be correct, not to test a hypothesis: data pipelines,
 loaders, evaluation harnesses, metric implementations, plotting libraries,
-training-loop scaffolding, cluster glue.
+training-loop scaffolding, cluster glue. Software an experiment needs beyond its
+configs and launchers counts too, even if only one experiment uses it: the card
+names the module in `## Modules` and can't launch until the module is `done`.
 
 - Path: write `specs/<module>/spec.md` (`infra-spec.md.template`) — contract,
-  requirements, acceptance tests, out of scope — **before** code;
-  tests must pass before `done`. Ordinary software discipline.
+  requirements, acceptance tests, out of scope — and the test files it names,
+  shown failing, **before** any other code. The approval locks the tests;
+  they must pass before `status: done`. Ordinary software discipline.
 - Signal: "does it work / is it correct?" is the question, not "is the hypothesis
   true?".
 

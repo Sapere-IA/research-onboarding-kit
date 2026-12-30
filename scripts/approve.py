@@ -14,21 +14,26 @@ Units:
 Gates and hashes:
   start            the card's bar: Hypothesis, Change under test, Baseline,
                    Metrics and gate (each section from its `## ` heading to
-                   the next `## ` heading); for a module, the whole spec.md.
+                   the next `## ` heading), plus Modules when the card has it.
+                   For a module: Contract, Requirements, Acceptance tests, Test
+                   files, Files to change and Out of scope (not the status,
+                   tasks or review), plus every file named in Test files.
   claim            the card's Results and Verdict. Needs a start record.
   pre-authorized   (--kind pre-authorized) covers ["start", "claim"] and hashes
                    the card's bar as it is now (goblin-mode).
 
-Normalization (shared with the SDD kit): UTF-8, CRLF -> LF, trailing
-whitespace stripped per line, then SHA-256. A section also drops its leading
-and trailing blank lines.
+Normalization (shared with the SDD kit): UTF-8, CRLF -> LF, trailing ASCII
+whitespace stripped per line, one LF at the end if there is none (an empty file
+stays empty), then SHA-256. A section also drops its trailing blank lines.
 
-Scope (paths the unit may change), copied from the bar so it is hashed with it:
-  experiment   configs/<ID>*, launchers/<ID>*, results/<ID>/**, plus every
+Scope (paths the unit may change), copied from the bar so it is hashed with it,
+in the syntax of protected-paths.txt (root-anchored with a leading `/`):
+  experiment   /configs/<ID>*, /launchers/<ID>*, /results/<ID>/**, plus every
                repo path written in backticks in "Change under test".
-  module       specs/<module>/**, plus every repo path in backticks in the
+  module       /specs/<module>/**, plus every repo path in backticks in the
                spec's "Files to change" section (required).
-  --scope adds patterns to that list; it never removes any.
+  Paths inside HTML comments don't count. --scope adds patterns to that list; it
+  never removes any.
 
 Usage:
   python scripts/approve.py <unit> [--gate start|claim]
@@ -57,6 +62,10 @@ from pathlib import Path
 
 BAR_SECTIONS = ("Hypothesis", "Change under test", "Baseline", "Metrics and gate")
 CLAIM_SECTIONS = ("Results", "Verdict")
+MODULES_SECTION = "Modules"  # optional in a card; hashed when present
+SPEC_SECTIONS = ("Contract", "Requirements", "Acceptance tests", "Test files", "Files to change", "Out of scope")
+ASCII_SPACE = " \t\v\f\r"  # not Unicode spaces: every implementation must agree
+HTML_COMMENT = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 # Words of the approval phrases; a unit with one of these IDs would make a
 # phrase ambiguous (`approve claim <unit>`).
 RESERVED_IDS = {"claim", "approve", "pre-authorize"}
@@ -75,9 +84,11 @@ class Refusal(Exception):
 
 
 def normalize(text: str) -> str:
-    """The shared normalization: CRLF -> LF, trailing whitespace per line."""
-    text = text.replace("\r\n", "\n")
-    return "\n".join(line.rstrip() for line in text.split("\n"))
+    """The shared normalization; see the module docstring."""
+    if not text:
+        return ""
+    text = "\n".join(line.rstrip(ASCII_SPACE) for line in text.replace("\r\n", "\n").split("\n"))
+    return text if text.endswith("\n") else text + "\n"
 
 
 def sha256(text: str) -> str:
@@ -103,8 +114,8 @@ def sections(text: str) -> dict[str, str]:
     """Map `## ` heading text (case-folded) to its section text.
 
     A section runs from its heading line to the line before the next `## `
-    heading. Headings inside fenced code blocks don't count. Leading and
-    trailing blank lines are dropped; the rest is normalized when hashed.
+    heading. Headings inside fenced code blocks don't count. Trailing blank
+    lines are dropped; the rest is normalized when hashed.
     """
     lines = strip_frontmatter(normalize(text).split("\n"))
     found: dict[str, list[str]] = {}
@@ -126,7 +137,7 @@ def sections(text: str) -> dict[str, str]:
             current.append(line)
     out = {}
     for key, body in found.items():
-        while body and not body[-1].strip():
+        while body and not body[-1]:
             body.pop()
         out[key] = "\n".join(body)
     return out
@@ -173,9 +184,9 @@ def resolve_unit(root: Path, unit: str) -> tuple[str, Path, Path]:
 
 
 def paths_in(text: str) -> list[str]:
-    """Repo paths written in backticks, as scope patterns."""
+    """Repo paths written in backticks outside HTML comments, as scope patterns."""
     out = []
-    for token in PATH_TOKEN.findall(text):
+    for token in PATH_TOKEN.findall(HTML_COMMENT.sub("", text)):
         if token.startswith("./"):
             token = token[2:]
         if "://" in token or token.startswith(("/", "~", "$", "-")) or ".." in token.split("/"):
@@ -196,16 +207,63 @@ def unique(items: list[str]) -> list[str]:
 
 
 def validate_pattern(pattern: str) -> str:
-    """Scope patterns: relative, `*` within one segment, `/**` only at the end."""
+    """Return the pattern root-anchored: `*` within one segment, `/**` only at the end."""
     p = pattern.strip().replace("\\", "/")
     if p.startswith("./"):
-        p = p[2:]
-    if not p or p.startswith("/") or ".." in p.split("/"):
-        raise Refusal(f"scope pattern '{pattern}' must be a relative path inside the repo")
+        p = p[1:]
+    if not p.startswith("/"):
+        p = "/" + p
+    if p == "/" or "//" in p or ".." in p.split("/") or any(c.isspace() for c in p):
+        raise Refusal(f"scope pattern '{pattern}' must be a path inside the repo, without spaces")
     body = p[:-3] if p.endswith("/**") else p
     if "**" in body or "!" in body:
         raise Refusal(f"scope pattern '{pattern}': '**' only as a trailing '/**', and no negation")
     return p
+
+
+# ---------------------------------------------------------------- the bar
+
+
+def test_files(spec_text: str) -> list[str]:
+    """The files named in a module's "Test files" section."""
+    return unique(paths_in(sections(spec_text).get("test files", "")))
+
+
+def card_modules(card_text: str) -> list[str]:
+    """The modules a card says its experiment depends on."""
+    text = sections(card_text).get(MODULES_SECTION.casefold(), "")
+    visible = HTML_COMMENT.sub("", text)
+    names = unique(PATH_TOKEN.findall(visible))
+    bad = [n for n in names if not UNIT_ID.match(n)]
+    if bad:
+        raise Refusal(f"'## {MODULES_SECTION}' names something that isn't a module ID: {', '.join(bad)}")
+    body = " ".join(visible.split("\n")[1:]).strip()
+    if body and not names and body.rstrip(".").casefold() != "none":
+        raise Refusal(f"'## {MODULES_SECTION}' must name each module in backticks, or say None.")
+    return names
+
+
+def bar_hashes(root: Path, utype: str, bar: Path, claim: bool = False) -> tuple[dict[str, str], dict[str, str]]:
+    """Every hash an approval covers, and the section texts. The one definition
+    used both to write a record and to check it."""
+    if utype == "experiment":
+        if claim:
+            return section_hashes(bar, CLAIM_SECTIONS, "card.md")
+        text = read_text(bar)
+        card_modules(text)  # refuses a malformed section
+        names = BAR_SECTIONS + ((MODULES_SECTION,) if MODULES_SECTION.casefold() in sections(text) else ())
+        return section_hashes(bar, names, "card.md")
+    hashes, texts = section_hashes(bar, SPEC_SECTIONS, "spec.md")
+    files = test_files(read_text(bar))
+    if not files:
+        raise Refusal(f"{bar.relative_to(root).as_posix()} names no file in '## Test files': "
+                      "write the acceptance tests first and list each file there in backticks")
+    for rel in files:
+        path = root / rel
+        if "*" in rel or not path.is_file():
+            raise Refusal(f"'## Test files' names '{rel}', which is not an existing file")
+        hashes[rel] = sha256(read_text(path))
+    return hashes, texts
 
 
 # ---------------------------------------------------------------- records
@@ -273,27 +331,25 @@ def build(root: Path, args: argparse.Namespace) -> tuple[dict, dict, Path]:
         raise Refusal(f"'{args.unit}' is an infra module: it has no claim gate (tests passing is done)")
 
     if utype == "experiment":
-        bar_hashes, bar_texts = section_hashes(bar, BAR_SECTIONS, "card.md")
+        hashes, texts = bar_hashes(root, utype, bar)
         derived = [f"configs/{args.unit}*", f"launchers/{args.unit}*", f"results/{args.unit}/**"]
-        derived += paths_in(bar_texts["Change under test"])
+        derived += paths_in(texts["Change under test"])
         if gates == ["claim"]:
             if not has_start(records):
                 raise Refusal(f"no start record for '{args.unit}': approve the card before its verdict")
-            hashes, texts = section_hashes(bar, CLAIM_SECTIONS, "card.md")
+            hashes, texts = bar_hashes(root, utype, bar, claim=True)
             summary_text = {"verdict": first_line(texts["Verdict"])}
         else:
-            hashes = bar_hashes
-            summary_text = {"hypothesis": first_line(bar_texts["Hypothesis"]),
-                            "change": first_line(bar_texts["Change under test"]),
-                            "metrics_and_gate": content_lines(bar_texts["Metrics and gate"])}
+            summary_text = {"hypothesis": first_line(texts["Hypothesis"]),
+                            "change": first_line(texts["Change under test"]),
+                            "metrics_and_gate": content_lines(texts["Metrics and gate"]),
+                            "modules": card_modules(read_text(bar))}
     else:
+        hashes, texts = bar_hashes(root, utype, bar)
         text = read_text(bar)
-        hashes = {"spec.md": sha256(text)}
-        found = sections(text)
-        if "files to change" not in found:
-            raise Refusal(f"{bar.relative_to(root).as_posix()} has no '## Files to change' section: list the files the module may change there, then approve")
-        derived = [f"{rel}/**"] + paths_in(found["files to change"])
-        summary_text = {"summary": first_line(found.get("summary", ""))}
+        derived = [f"{rel}/**"] + paths_in(texts["Files to change"])
+        summary_text = {"summary": first_line(sections(text).get("summary", "")),
+                        "test_files": test_files(text)}
 
     scope = unique([validate_pattern(p) for p in derived + list(args.scope or [])])
     record = {

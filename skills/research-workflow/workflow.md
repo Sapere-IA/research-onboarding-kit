@@ -6,7 +6,7 @@ The operational detail behind `SKILL.md`. ⛔ marks the two human gates. Formats
 
 `classification-policy.md`:
 
-- **Infrastructure** (pipelines, loaders, eval code, metrics): write `specs/<module>/spec.md` from `infra-spec.md.template` (contract + acceptance tests) before code; render it and stop for approval (`approve <module>` or `python scripts/approve.py <module>`; the spec's `## Files to change` is the approved scope); tests pass before `done`.
+- **Infrastructure** (pipelines, loaders, eval code, metrics): write `specs/<module>/spec.md` from `infra-spec.md.template` (contract + acceptance tests), write the test files it names in `## Test files` and show them failing, before any other code; render the spec and stop for approval (`approve <module>` or `python scripts/approve.py <module>`; the spec's `## Files to change` is the approved scope); approval locks the tests; they pass before you set `status: done`. Software that only one experiment needs is a module too.
 - **Analysis / writing**: write `reports/<slug>.md` (or `experiments/<ID>/analysis.md`) from `analysis.md.template`; every number cites a card or dataset ID. Not gated — reading and plotting stay friction-free.
 - **Experiment**: continue.
 
@@ -14,6 +14,7 @@ The operational detail behind `SKILL.md`. ⛔ marks the two human gates. Formats
 
 Copy `card.md.template` to `experiments/<ID>/card.md` and fill it: Summary, H1, **exactly one** C1, baseline, metrics and gates (M*, G*), setup, budget, plan. Keep to the budgets in `doc-format.md`.
 
+- List every module the experiment needs in `## Modules`, or write `None.` The launch waits until each is `done` with a current approval. The section is part of what the researcher approves.
 - The card references its `PLAN.md` phase (`plan_ref`). A card that does not fit the plan is a plan-change proposal — raise it.
 - The `experiment-designer` refuses a card with more than one change, undeclared gates, or no baseline.
 - Add the registry record (`status: draft`), then render: `sh scripts/render.sh experiments/<ID>/card.md`.

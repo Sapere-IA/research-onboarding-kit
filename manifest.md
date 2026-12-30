@@ -43,7 +43,7 @@
 - `hooks/settings-snippets.md`
 - `instructions.md`
 - `launchers/E001_example-baseline.sh`
-- `maintainer/rdd-sdd-guide-v6.md`
+- `maintainer/rdd-sdd-guide-v7.md`
 - `manifest.md`
 - `mcps/mcp-criteria.md`
 - `notebook/NOTEBOOK.html`

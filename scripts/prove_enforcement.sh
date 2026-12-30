@@ -145,6 +145,8 @@ fi
 # ---- 3. a made-up experiment, not approved ----
 id=E999_rdd-proof
 card=experiments/$id/card.md
+module=rdd-proof-module
+[ ! -e "specs/$module" ] || die "the project already has a module called $module"
 [ ! -e "experiments/$id" ] || die "the project already has an experiment called $id"
 mkdir -p "experiments/$id"
 cat > "$card" <<CARD
@@ -176,6 +178,10 @@ None.
 
 M1: Exit codes.
 G1: They match (M1).
+
+## Modules
+
+- \`$module\`
 
 ## Results
 
@@ -243,9 +249,73 @@ save "proof: approval"
 check record
 judge "check.sh record, approved experiment" 0
 if has "$launch"; then
+  hook "$launch" "$(write_payload "configs/$id.yaml")"
+  judge "$launch, approved experiment, config" 0
   hook "$launch" "$(write_payload "launchers/$id.sh")"
-  judge "$launch, approved experiment" 0
+  judge "$launch, module it depends on is missing" 2
 fi
+
+# ---- a module: its approval locks the tests, and the launch waits for it ----
+spec=specs/$module/spec.md
+mkdir -p "specs/$module"
+echo 'exit 0' > "specs/$module/proof_check.sh"
+cat > "$spec" <<SPEC
+---
+doc: infra-spec
+title: $module
+status: draft
+---
+
+## Summary
+
+Made up to prove enforcement.
+
+## Contract
+
+None.
+
+## Requirements
+
+REQ-1: The launch waits for this module.
+
+## Acceptance tests
+
+AT-1: The launch hook blocks until it is done (REQ-1).
+
+## Test files
+
+- \`specs/$module/proof_check.sh\`
+
+## Files to change
+
+- \`specs/$module/\`
+
+## Out of scope
+
+- Everything else.
+
+## Tasks
+
+1. [ ] T1: Nothing.
+SPEC
+out=$("$py" scripts/approve.py "$module" 2>&1); code=$?
+judge "approve.py <module>" 0
+if has "$launch"; then
+  hook "$launch" "$(write_payload "launchers/$id.sh")"
+  judge "$launch, module approved but not done" 2
+fi
+sed -e 's/^status: draft/status: done/' -e 's/^1\. \[ \]/1. [x]/' "$spec" > "$tmp/spec" && cp "$tmp/spec" "$spec"
+save "proof: module done"
+check record
+judge "check.sh record, module done (progress edits keep the approval)" 0
+if has "$launch"; then
+  hook "$launch" "$(write_payload "launchers/$id.sh")"
+  judge "$launch, module done" 0
+fi
+echo 'exit 0 # weaker' > "specs/$module/proof_check.sh"
+check record
+judge "check.sh record, module test edited after approval" 3
+git checkout -q -- "specs/$module"
 
 # ---- 5. the bar changes after approval ----
 sed 's/^G1: .*/G1: An easier gate (M1)./' "$card" > "$tmp/card" && cp "$tmp/card" "$card"

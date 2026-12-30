@@ -28,6 +28,12 @@ jq 'keys' .claude/settings.json
 jq '{allow: (.permissions.allow // [] | length), deny: (.permissions.deny // [] | length), hooks: (.hooks // {} | keys)}' .claude/settings.json
 ```
 
+**Stop if the SDD kit is installed**, and tell the researcher: a project uses one of the two kits, because they share file names (`scripts/check.sh`, `scripts/protected-paths.txt`) and approval phrases. Software an RDD project needs goes through an infra-spec instead. This prints a path if it is there:
+
+```bash
+for d in .claude .codex .cursor .opencode .agents; do ls -d "$d/sdd-kit-manifest.json" "$d/skills/sdd-workflow" 2>/dev/null; done
+```
+
 Look at:
 
 - Harness(es) in use: the one running this onboarding; existing `.claude/`, `.codex/`, `.cursor/`, `.opencode/`, `.agents/`, `AGENTS.md`, `CLAUDE.md`.
@@ -131,7 +137,7 @@ The script feeds the hooks itself, so it can't show that the harness calls them.
    grep -rlE "Can[^.]t approve: no unit .rdd-probe" ~/.claude/projects ~/.claude/history.jsonl
    ```
 
-   No file listed: nothing to do. If files are listed, codes are stored there too. The researcher adds `Read` deny rules for those **files** (for example `Read(~/.claude/projects/<project>/*.jsonl)`) to their own settings. Never deny the whole folder: it also holds the project memory. This prevents accidents only, since a shell command can still read the files. Record what was added in `decisions/answers.md`.
+   Claude Code is known to save them (tested 2026-12-30, version 2.1.358), so `deny_rules.py` adds `Read` rules for those files when the hook is installed. Check that both are in the settings, and that the agent is refused when asked to read a transcript file. For another harness, if files are listed, the researcher adds the same kind of rule for those **files** to their own settings. Never deny the whole folder: it can also hold the project memory. This prevents accidents only, since a shell command can still read the files. Record what was added in `decisions/answers.md`.
 
 ## Phase 5 — Summary
 
