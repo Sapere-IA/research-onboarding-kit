@@ -34,6 +34,7 @@
 - `hooks/examples/approve-by-word.sh`
 - `hooks/examples/block-frozen-writes.sh`
 - `hooks/examples/block-unapproved-launch.sh`
+- `hooks/examples/compaction-reminder.sh`
 - `hooks/examples/frozen-path-warning.sh`
 - `hooks/examples/on-stop.sh`
 - `hooks/examples/post-results-reminder.sh`

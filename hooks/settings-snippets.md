@@ -35,6 +35,30 @@ Hooks run in the session's current directory, which changes when the agent runs 
 }
 ```
 
+### Compaction reminder (advisory)
+
+```json
+{
+  "hooks": {
+    "PreCompact": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/compaction-reminder.sh"], "timeout": 30 }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          { "type": "command", "command": "bash", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/compaction-reminder.sh"], "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}
+```
+
 ### Blocking tier
 
 ```json
@@ -110,6 +134,8 @@ Use the same command for every other script, changing only the file name. In `.c
 Check at the end of each turn: `[[hooks.Stop]]` running `on-stop.sh`, `timeout = 600` (verify that Codex sends the agent back on exit 2 and shows `systemMessage` to the human).
 
 Approval by word: `[[hooks.UserPromptSubmit]]` with the same command form for `approve-by-word.sh` (no matcher). Verify that the block message reaches only the human and how it behaves under `codex exec`; deny `codex exec` for the agent (`reference/deny-rules.md`).
+
+Compaction reminder: wire `compaction-reminder.sh` only to `[[hooks.SessionStart]]` with `matcher = "compact"`; Codex ignores plain text from `PreCompact`.
 
 Project hooks load only after the project is trusted; the researcher reviews them with `/hooks` on first start.
 

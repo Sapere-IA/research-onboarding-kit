@@ -6,7 +6,12 @@ researcher is asked to confirm it. A verdict that hasn't survived this pass is
 not ready. The `skeptic` agent is read-only; its output is notes on the card, not
 edits to results.
 
-Default to skepticism: if a check is uncertain, mark it a concern, not a pass.
+Default to skepticism: a check you couldn't complete is a concern, not a pass.
+Say what was missing.
+
+**The worst failure is a false claim:** a verdict the results don't support,
+because of leakage, a changed evaluation set, a number no file backs, or a gate
+changed after the results. A finding of that kind is always `BLK`.
 
 ## Statistical validity
 
@@ -49,13 +54,29 @@ Default to skepticism: if a check is uncertain, mark it a concern, not a pass.
       `results/<ID>/`?
 - [ ] Do any figures name their generating script and inputs?
 
+## Rules for findings
+
+- **Evidence.** Each finding cites a `file:line`, a results file, or a number you
+  recomputed (with the command). For something missing, name where you looked.
+- **Second pass.** Before reporting, check each finding again against the
+  artifact itself. Drop what doesn't hold up. If you can't settle one, report it
+  and say what would.
+- **Patterns.** If the same problem appears in several places, or in an earlier
+  card, write one finding and list the places.
+- **Skip what the checks cover:** registry format, placeholders, hashes and
+  frozen checksums (`scripts/check.sh record`), generated pages, lockfiles.
+- **At most 5 `NBK`.** Keep the ones that matter most and give the number left
+  out. `BLK` has no limit.
+- **One round.** A re-review covers only what changed since the last one, and
+  whether each `BLK` is resolved. New `NBK` on unchanged material don't reopen it.
+
 ## Output
 
 One sentence per concern, ready for the card's `## Skeptic` section:
 
 ```markdown
-BLK-1: Single seed — the gap vs. E011 may be noise; run 3 seeds.
-NBK-1: Calibration measured with 15 bins only.
+BLK-1: Single seed (`configs/E012_frozen-encoder.yaml:14`) — the gap vs. E011 may be noise; run 3 seeds.
+NBK-1: Calibration measured with 15 bins only (`results/E012_frozen-encoder/metrics.json`).
 ```
 
 `BLK-n` must be resolved (or dismissed by the researcher, with the reason recorded) before a verdict is proposed; `NBK-n` is recorded and does not block. If nothing refutes the result, write `None — could not refute.`: that is the signal it is ready to propose.

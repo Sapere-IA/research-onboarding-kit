@@ -1,6 +1,6 @@
 ---
 name: rdd-update
-description: Update this project's RDD harness from the research-onboarding-kit. Use when the researcher asks to update RDD, sync the harness with the kit, or apply a new kit version.
+description: Update this project's RDD harness from the research-onboarding-kit, or audit its instructions after a model change. Use when the researcher asks to update RDD, sync the harness with the kit, apply a new kit version, or review the instructions for a new model.
 ---
 
 # RDD harness update skill
@@ -41,7 +41,7 @@ If the researcher keeps a local checkout, use that path instead (read-only). Rea
 
 ### 3. Compare versions
 
-- Installed `kit_version` == kit `VERSION`: report "already up to date" and stop.
+- Installed `kit_version` == kit `VERSION`: report "already up to date", offer the instruction audit (step 8) if the project has changed model since the last one, and stop.
 - Otherwise, read every `CHANGELOG.md` entry newer than the installed version — these define both what changed and the migration steps.
 
 ### 4. Refresh verbatim assets
@@ -93,3 +93,18 @@ Refresh the `closing` skill in every harness directory, the vendored `memory-pol
 - Run `python scripts/validate_structure.py` and `python scripts/validate_registry.py` (set `RDD_HARNESS_DIR=<harness-dir>` when it is not `.claude`).
 - Delete the temporary clone.
 - Report: previous → new version, files refreshed mechanically, files merged, files skipped (locally edited, researcher declined), documents converted, migration steps run, and anything left for the researcher (commits, pending spot-checks).
+
+### 8. Audit the instructions (after an update or a model change)
+
+Instructions written for one model can slow down the next. Read `AGENTS.md` and the project's own or adapted skills, and look for:
+
+- folder trees: link the project map instead;
+- step-by-step procedures in `AGENTS.md`: they belong in a skill, which loads only when used;
+- "think hard", "be thorough" and similar: the effort setting does that;
+- IMPORTANT, MUST or NEVER in capitals: a reason works better;
+- hard rules without a reason: add "because …", asking the researcher if you don't know it;
+- workarounds for mistakes the current model no longer makes: ask before calling one outdated;
+- anything a tool, hook or `scripts/check.sh` already checks, except the one sentence each enforced rule keeps;
+- advice for the maintainer rather than the agent.
+
+**Propose edits only.** Show one table (file and line, current text, proposed text, reason) and change nothing until the researcher approves each edit. Never propose weakening a gate, a frozen-artifact rule or an approval rule here. Leave kit files the manifest marks `adapted: false` alone: report those to the kit instead. Record the date and the model in `decisions/answers.md`, so the next run knows whether the model changed.
