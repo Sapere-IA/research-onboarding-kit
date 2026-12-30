@@ -54,7 +54,7 @@ Rules for adding or adapting a hook:
 
 ## Environment requirements
 
-The scripts are bash and use `jq` to read hook payloads, `experiments/registry.json` and `data/frozen-manifest.json`. `approve-by-word.sh` and `on-stop.sh` also need Python 3 (they run `scripts/approve.py` and `scripts/check.sh`). On Windows: Git Bash (or WSL) plus `jq` on `PATH`.
+The scripts are bash and use `jq` to read hook payloads, `experiments/registry.json`, `experiments/<ID>/approval.json` and `data/frozen-manifest.json`. `approve-by-word.sh` and `on-stop.sh` also need Python 3 (they run `scripts/approve.py` and `scripts/check.sh`). On Windows: Git Bash (or WSL) plus `jq` on `PATH`.
 
 ## Safety classification
 
@@ -77,12 +77,12 @@ All are **examples, disabled by default**. Installing the kit enables none.
 | `frozen-path-warning.sh` | Advisory | Write to a frozen-manifest path: warns. |
 | `smoke-test-reminder.sh` | Advisory | Launcher written for an ID with no `smoke_passed`: reminds to run the smoke test first. |
 | `post-results-reminder.sh` | Advisory | File lands under `results/<ID>/`: reminds to fill Results and Runs from real outputs, update the registry, run the skeptic and re-render. |
-| `block-unapproved-launch.sh` | Blocking (opt-in) | Denies writes to `configs/<ID>.*` or `launchers/<ID>.*` unless the registry says `approved` or later (gate 1). |
+| `block-unapproved-launch.sh` | Blocking (opt-in) | Denies writes to `configs/<ID>*` or `launchers/<ID>*` unless `experiments/<ID>/approval.json` holds a `start` record (gate 1). It ignores the registry and the card's status, which the agent writes. Denies when the file matches no card or the approval file is malformed. It doesn't compare the approved hashes with the card: `scripts/check.sh record` does. |
 | `block-frozen-writes.sh` | Blocking (opt-in) | Denies writes under any non-retired frozen path. |
 | `on-stop.sh` | Blocking (opt-in) | Stop event. Runs `scripts/check.sh record` (`all` when remote, `CLAUDE_CODE_REMOTE=true`, or when the researcher sets `RDD_CHECK_ALL=1`, knowing hooks run unsandboxed). Check exit 1: sends the agent back with the last 80 lines and "don't work around a check", at most 3 tries per session, then lets it stop with a message to the researcher (the PR lists the failing checks; CI still fails). Check exit 3: lets the agent stop and shows the researcher what to do (the approval phrase and the `approve.py` command); no try is spent. A pass clears the counter. Claude Code; Codex: verify; not Cursor, Antigravity or OpenCode, where CI runs the checks. |
 | `approve-by-word.sh` | Mutating (opt-in) | Prompt-submit event. The human types `approve <ID>`, `approve claim <ID>` or `pre-authorize <ID>` as the whole message: the hook blocks it and shows only the human a summary, the scope, short hashes and a one-time code. The same phrase plus the code runs `scripts/approve.py … --via prompt`, which refuses if the bar changed in between. Both steps are blocked, so neither the phrase nor the code reaches the agent. Messages of at most four words that start with `approve` or `pre-authorize` but aren't a valid form are blocked with the correct phrases; longer messages pass. Needs Python 3 and `jq`; without them it blocks candidate messages and prints the `approve.py` command. Claude Code, Codex and Cursor only (OpenCode and Antigravity have no usable prompt event: command only). |
 
-The experiment ID is the config/launcher basename without its extension (`configs/E012_frozen-encoder.yaml` → `E012_frozen-encoder`).
+The experiment ID is the config/launcher basename without its extension (`configs/E012_frozen-encoder.yaml` → `E012_frozen-encoder`). `block-unapproved-launch.sh` also accepts a suffix after the ID (`configs/E012_frozen-encoder-eval.yaml`), as `scripts/check.sh` does; the longest matching card ID wins.
 
 ## What the hooks never do
 

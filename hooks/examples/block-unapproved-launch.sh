@@ -2,10 +2,14 @@
 set -euo pipefail
 
 # BLOCKING hook (opt-in; PreToolUse on file writes/edits). Refuses to create or
-# edit a config or launcher whose experiment is not yet `approved` (or later) in
-# experiments/registry.json. Enforces gate 1: no run artifacts before the
-# researcher approves the card (experiments/<ID>/card.md). The experiment ID is
-# the file's basename without extension (configs/E012_x.yaml -> E012_x).
+# edit a config or launcher whose experiment has no `start` record in
+# experiments/<ID>/approval.json. Enforces gate 1: no run artifacts before the
+# researcher approves the card. The registry and the card's status are not
+# trusted: the agent writes both.
+# The experiment is the one whose ID starts the file's basename, longest match
+# first, as in scripts/check_record.py (configs/E012_x.yaml and
+# configs/E012_x-eval.yaml -> E012_x).
+# It does not compare the approved hashes with the card; scripts/check.sh does.
 # Fails OPEN when jq is missing (warns and allows).
 
 # ---- RDD hook adapter (identical in every kit hook; contract: hooks/hooks-policy.md) ----
@@ -82,13 +86,31 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-registry="$rdd_project_dir/experiments/registry.json"
 base=$(basename "$rel")
-id="${base%.*}"
-[ -f "$registry" ] || rdd_block "Blocked by RDD policy: no experiments/registry.json, so '$id' cannot be confirmed as approved. Draft experiments/$id/card.md and get it approved (gate 1) before building run artifacts."
+id=""
+for card in "$rdd_project_dir"/experiments/*/card.md; do
+  [ -f "$card" ] || continue
+  unit=$(basename "$(dirname "$card")")
+  case "$base" in
+    "$unit"*) if [ "${#unit}" -gt "${#id}" ]; then id="$unit"; fi ;;
+  esac
+done
+[ -n "$id" ] || rdd_block "Blocked by RDD policy: '$rel' belongs to no experiment card. Configs and launchers are named after their experiment ID: draft experiments/<ID>/card.md and get it approved (gate 1) before building run artifacts."
 
-status=$(jq -r --arg id "$id" '.experiments[]? | select(.id == $id) | .status' "$registry" 2>/dev/null | tr -d '\r' | head -n 1 || true)
-case "$status" in
-  approved|launched|analyzed|done) exit 0 ;;
-  *) rdd_block "Blocked by RDD policy: experiment '$id' is '${status:-not registered}', not approved. No config, launcher or run before the researcher approves experiments/$id/card.md (gate 1)." ;;
+how="The researcher approves it by typing \`approve $id\` as the whole message (where the approval hook is installed), or by running: python scripts/approve.py $id. Stop and ask; never write approval.json or run approve.py yourself."
+approval="$rdd_project_dir/experiments/$id/approval.json"
+[ -f "$approval" ] || rdd_block "Blocked by RDD policy: experiment '$id' has no approval record, so no config, launcher or run yet (gate 1). $how"
+
+# Any malformed record makes the whole file untrusted, as in check_record.py.
+state=$(jq -r --arg id "$id" '
+  if type != "array" then "malformed"
+  elif all(.[]; type == "object" and .unit == $id
+      and (.kind == "human" or .kind == "pre-authorized")
+      and (.gate | type == "array" and length > 0 and all(.[]; . == "start" or . == "claim")))
+  then (if any(.[]; .gate | index("start")) then "approved" else "missing" end)
+  else "malformed" end' "$approval" 2>/dev/null | tr -d '\r') || state="malformed"
+case "$state" in
+  approved) exit 0 ;;
+  missing) rdd_block "Blocked by RDD policy: experiments/$id/approval.json has no \`start\` record, so no config, launcher or run yet (gate 1). $how" ;;
+  *) rdd_block "Blocked by RDD policy: experiments/$id/approval.json is not a valid list of approval records for '$id'. Only the researcher fixes it: stop and report this (scripts/check.sh record gives the details)." ;;
 esac

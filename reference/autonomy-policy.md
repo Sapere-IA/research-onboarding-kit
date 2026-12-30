@@ -62,7 +62,7 @@ An unbounded loop is a policy violation even when read-only.
 The optional `goblin-mode` skill pack (`skills/optional/goblin-mode/`) is the one sanctioned way to cross the two RDD gates and reach a pushed branch without a human checkpoint. Installing it is the recorded decision this policy requires, and the exception is narrow:
 
 - It applies only when the researcher invokes the skill explicitly, to the one card named, in that session. Nothing in it extends to loops, routines, Stop hooks or headless runs started for other reasons.
-- The invocation **is** the gate decision, at both gates: it is written to the card frontmatter and the registry with notes saying the card was not human-reviewed before launch and the verdict was not human-confirmed, so `block-unapproved-launch` still sees an approved card and no hook is bypassed.
+- The invocation **is** the gate decision, at both gates: it is written to the card frontmatter and the registry with notes saying the card was not human-reviewed before launch and the verdict was not human-confirmed. Those notes don't satisfy `block-unapproved-launch`, which needs the researcher's `pre-authorized` record in `approval.json`.
 - The skeptic still runs; blocking concerns still block. Results come only from real outputs.
 - Compute: cheap-local launches within the card's declared budget and the project budget. Cluster or paid launches only if a recorded decision in `decisions/` pre-authorizes them, and never over budget; otherwise the run ends `launched` with the exact hand-over command.
 - Git: feature branch, commits, push and one PR. Never a merge, a force-push, the default or a protected branch, or a disabled hook.

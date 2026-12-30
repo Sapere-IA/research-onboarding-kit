@@ -319,5 +319,7 @@ proceed.
   launches within budget are also pre-authorized, say so there explicitly.
 - Fill the branch convention, default branch and PR tooling in the project's
   git policy so § 2 and § 9 need no guessing.
-- The kit's gate hooks keep working: `block-unapproved-launch` reads the
-  `approved` status written in § 3, so no hook is bypassed.
+- The kit's gate hooks keep working: `block-unapproved-launch` needs a record in
+  the card's `approval.json`, not the `approved` status written in § 3. The
+  researcher creates it with `pre-authorize <ID>` or
+  `python scripts/approve.py <ID> --kind pre-authorized`.
