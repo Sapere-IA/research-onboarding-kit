@@ -52,12 +52,13 @@ Create or update, in this order:
 10. **Optional packs** selected: copy `skills/optional/<name>/` to `<harness-dir>/skills/<name>/`, adapting placeholders. `cluster-ops` is generated with the real scheduler commands (unknowns are TODOs). `paper-draft` also copies `templates/paper/` to `paper/` (instantiate the `.template` files; title, authors, venue in `main.tex`; sections stay near-empty until their milestone).
 11. **Roles**: copy `agents/*.md` to `<harness-dir>/agents/` in the harness's format (Codex: TOML; keep `skeptic` and `literature-scout` read-only). Without subagent support, keep them as role files and say so in `{{HARNESS_NOTES}}`.
 12. **Hooks** (only if approved): copy the chosen `hooks/examples/*.sh` to `<harness-dir>/hooks/` and add the wiring from `hooks/settings-snippets.md` for each harness. Confirm bash + `jq` first.
-13. **Scripts**: copy `scripts/{validate_structure,validate_registry,capture_environment,check_frozen,check_placeholders}.py` into `scripts/`, plus the approval and check scripts: `approve.py`, `check.sh`, `check_record.py`, `deny_rules.py` and `protected-paths.txt`. Adapt `protected-paths.txt` to the installed harnesses, frozen paths and evaluation code. If any artifact is frozen, create `data/frozen-manifest.json` and record checksums with `check_frozen.py --write`.
+13. **Scripts**: copy `scripts/{validate_structure,validate_registry,capture_environment,check_frozen,check_placeholders}.py` into `scripts/`, plus the approval and check scripts: `approve.py`, `check.sh`, `check_record.py`, `deny_rules.py`, `codeowners.py` and `protected-paths.txt`. Adapt `protected-paths.txt` to the installed harnesses, frozen paths and evaluation code. Fill `project_checks()` in `check.sh` with the project's own checks and set `project_checks_configured=1`; if there are none, ask the researcher whether an empty check is right. If any artifact is frozen, create `data/frozen-manifest.json` and record checksums with `check_frozen.py --write`.
 14. **`.gitignore`**: add `*.feedback.md`; unless the project commits rendered pages (`questions.md` §F), also add `PLAN.html`, `notebook/*.html`, `experiments/**/*.html`, `specs/**/*.html`, `reports/*.html`, `docs/*.html`.
 15. **Additional harnesses** (if any): copy the skills and agents into each one's directories in its format, plus its hook wiring and MCP config. `AGENTS.md`, `PLAN.md`, `experiments/`, `notebook/`, `decisions/` and `scripts/` are shared, never duplicated.
-16. **Render** everything once: `sh scripts/render.sh --all`.
-17. **Manifest**: write `<harness-dir>/rdd-kit-manifest.json` per `templates/rdd-kit-manifest.schema.md` — kit version from `VERSION`, the `harness` block, one record per installed file.
-18. **Deny rules** (last, in one edit, with the researcher's approval): follow `reference/deny-rules.md` for each harness. On Claude Code, show the researcher the output of `python scripts/deny_rules.py` with the project's `--read` and `--bash` patterns, then run it with `--write`. From then on only the researcher edits the protected files, so finish everything else first.
+16. **CI and CODEOWNERS** (with the researcher's approval): follow `reference/ci-and-branch-rules.md`. Ask who owns the protected paths.
+17. **Render** everything once: `sh scripts/render.sh --all`.
+18. **Manifest**: write `<harness-dir>/rdd-kit-manifest.json` per `templates/rdd-kit-manifest.schema.md` — kit version from `VERSION`, the `harness` block, one record per installed file.
+19. **Deny rules** (last, in one edit, with the researcher's approval): follow `reference/deny-rules.md` for each harness. On Claude Code, show the researcher the output of `python scripts/deny_rules.py` with the project's `--read` and `--bash` patterns, then run it with `--write`. From then on only the researcher edits the protected files, so finish everything else first.
 
 Adapt every file to the project. No unresolved placeholder may remain in final files, except inside `<harness-dir>/skills/research-workflow/templates/`.
 
@@ -74,7 +75,7 @@ Do **not** copy the kit's own examples (`experiments/E00*_example-*`, `notebook/
 
 ## Phase 5 — Summary
 
-Report: files created or changed; harness(es) installed; hooks and MCPs enabled or left off; commands detected; open TODOs (undefined gates, unknown commands, smoke-test definition); and the first prompt to start work.
+Report: files created or changed; harness(es) installed; hooks and MCPs enabled or left off; commands detected; open TODOs (undefined gates, unknown commands, smoke-test definition); and the first prompt to start work. If the CI workflow was installed, print the branch-rule checklist from `reference/ci-and-branch-rules.md` with the real branch name: until the researcher applies it, a failing check doesn't block a merge.
 
 ## Phase 6 — First card
 

@@ -49,6 +49,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True  # a stray __pycache__ would show up as an uncommitted change
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import approve  # noqa: E402  (shared hashing, sections and units)
 
@@ -431,16 +432,25 @@ def check_codeowners(root: Path, entries: list[tuple[str, bool]], report: Report
     if found is None:
         report.note("protected: no CODEOWNERS file; protected paths have no required reviewer")
         return
-    owned = set()
+    owned, after = set(), []
+    protected = {p for p, _ in entries}
     for line in found.read_text(encoding="utf-8").splitlines():
-        parts = line.split()
-        if parts and not parts[0].startswith("#") and len(parts) > 1:
+        parts = line.split("#", 1)[0].split()
+        if not parts:
+            continue
+        if parts[0] in protected and len(parts) > 1:
             owned.add(parts[0])
+        elif owned:
+            after.append(parts[0])
     missing = [p for p, _ in entries if p not in owned]
+    rel = found.relative_to(root).as_posix()
+    if after:
+        report.fail(3, "protected", f"{rel} has lines after the protected paths ({', '.join(after)}). The last matching "
+                                    "line wins, so they can take a protected path from its owner. The researcher "
+                                    "moves them above, or runs `python scripts/codeowners.py --owner … --write`")
     if missing:
-        rel = found.relative_to(root).as_posix()
         report.fail(3, "protected", f"{rel} has no owner line for: {', '.join(missing)}. "
-                                    "The researcher regenerates it from scripts/protected-paths.txt")
+                                    "The researcher runs `python scripts/codeowners.py --owner … --write`")
 
 
 def claude_rules(pattern: str) -> list[str]:

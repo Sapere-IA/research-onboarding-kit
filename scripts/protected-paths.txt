@@ -27,6 +27,7 @@
 /scripts/approve.py
 /scripts/protected-paths.txt
 /scripts/deny_rules.py
+/scripts/codeowners.py
 /scripts/check_frozen.py
 /scripts/validate_registry.py
 /scripts/check_placeholders.py

@@ -1,0 +1,38 @@
+# RDD check: the only gate check that reaches every session.
+# This file is protected (scripts/protected-paths.txt): only a human edits it.
+#
+# Keep it this way:
+#   - no `if:`, no `paths:` filter and no `continue-on-error`: a skipped job
+#     counts as passed, and a filtered one leaves the PR waiting forever;
+#   - no deploy keys or other secrets: this job runs code from the PR;
+#   - `pull_request`, never `pull_request_target`;
+#   - `fetch-depth: 0`: the scope check compares the PR with its base branch;
+#   - the job name `rdd-check` is what the branch rule requires.
+name: RDD check
+
+on:
+  pull_request:
+  push:
+    branches: ["{{DEFAULT_BRANCH}}"]
+
+permissions:
+  contents: read
+
+jobs:
+  rdd-check:
+    name: rdd-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "{{PYTHON_VERSION}}"
+      - name: Install what the project checks need
+        run: |
+          {{CI_INSTALL_COMMANDS}}
+      - name: scripts/check.sh all
+        run: bash scripts/check.sh all

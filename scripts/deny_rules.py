@@ -37,6 +37,7 @@ import os
 import sys
 from pathlib import Path
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_record  # noqa: E402  (shared parser and rule format)
 

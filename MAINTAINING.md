@@ -14,9 +14,9 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-30._
+_Updated 2026-12-30, at session close._
 
-- **State:** `main` at v2.2.0, plus work toward 3.0.0 (check `git status` for anything uncommitted):
+- **State:** `main` at v2.2.0, plus work toward 3.0.0, all committed and pushed. Nothing below has run inside a real harness or on GitHub: tests used scratch copies.
   - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
   - `hooks/examples/approve-by-word.sh`: the two-step prompt hook (phrase, then phrase plus a one-time code), the kit's first mutating hook, documented in `hooks/hooks-policy.md` and wired in `hooks/settings-snippets.md`;
   - `templates/docs/infra-spec.md.template` has a required `## Files to change` section (the module's approved scope);
@@ -26,36 +26,42 @@ _Updated 2026-12-30._
   - **`hooks/examples/on-stop.sh`**: Stop hook over `check.sh` (`record`, or `all` when `CLAUDE_CODE_REMOTE=true` or `RDD_CHECK_ALL=1`); check exit 1 → exit 2 with the last 80 lines (3 tries per session, a pass clears the counter, then fail open with a message), exit 3 → exit 0 with a `systemMessage` for the researcher. Runs only with `RDD_HOOK_OUTPUT` `exit`/`plain` (Claude Code; Codex: verify); Cursor and Antigravity get no Stop hook. Documented in `hooks/hooks-policy.md`; Stop wiring (absolute-path form, `timeout: 600`) in `hooks/settings-snippets.md`.
   - **`hooks/examples/block-unapproved-launch.sh`** requires a `start` record in `experiments/<ID>/approval.json` and ignores the registry. The longest card ID that starts the file name wins, as in `check_record.py`; malformed records block. It doesn't check hash drift (`check.sh record` does).
   - **`hooks/settings-snippets.md`** no longer depends on the current directory: Claude Code uses `args` with `${CLAUDE_PROJECT_DIR}`; Codex finds the git root in the command and passes `RDD_PROJECT_DIR`; Antigravity uses `./hooks/` (paths resolve from `.agents/`); OpenCode joins `directory`; Cursor stays relative (project hooks run from the project root).
-  - **`scripts/deny_rules.py`** prints or adds the Claude Code deny rules (from `protected-paths.txt`, plus secrets and commands); **`reference/deny-rules.md`** covers every harness; `instructions.md` Phase 3 step 18 writes them last. `check.sh record` requires the `Edit` rules and the `approve.py` rule once any generated rule exists.
+  - **`scripts/deny_rules.py`** prints or adds the Claude Code deny rules (from `protected-paths.txt`, plus secrets and commands); **`reference/deny-rules.md`** covers every harness; `instructions.md` Phase 3 step 19 writes them last. `check.sh record` requires the `Edit` rules and the `approve.py` rule once any generated rule exists.
   - **goblin-mode** refuses to start without a valid `pre-authorized` record; invoking it approves nothing. It needs an existing card and an explicit ID, and stops if the work needs a change to the approved text or scope.
+  - **`templates/ci/rdd-check.yml.template`** (one job, `rdd-check`, runs `check.sh all`), **`scripts/codeowners.py`** (writes a marked block that must stay last; `check.sh record` fails if a line follows it) and **`reference/ci-and-branch-rules.md`** (the researcher's checklist). `instructions.md` Phase 3 installs them and Phase 5 prints the checklist.
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** P0 is done. In P1, goblin-mode is done; next are the CI workflow and CODEOWNERS templates.
+- **Next:** P0 is done. Two P1 tasks are left in `todolist.md`:
+  1. finish `reference/autonomy-policy.md`: the "RDD gate protection" bullet saying the gate hooks "fire in headless and background runs too" is wrong (they don't fire in cloud Project threads); link the reach table in `hooks/hooks-policy.md`; add the auto-mode and sandbox posture;
+  2. write the cloud project-instructions / `prompt.txt` template (guide §8).
+
+  Then P2 (installer Phases 1, 3, 4 and 5, `questions.md` §F, `AGENTS.md` template), P3 and the release.
 - **Still open on approval by word:** the installer offering the hook and the Phase 4 smoke test (P2).
-- **Notes for later tasks:** the CI template (P1) must check out with `fetch-depth: 0` so `check.sh` can diff against the base; `validate_structure.py` (P2) should learn the new scripts; `rdd-update` can no longer edit protected files once deny rules exist, so its steps (and the 3.0.0 migration) must hand those edits to the researcher; `instructions.md` Phase 3 must fill `project_checks()` and set `project_checks_configured=1`.
+- **Notes for later tasks:**
+  - `validate_structure.py` (P2) should learn the new scripts.
+  - `instructions.md` Phase 3 already copies the approval and check scripts, fills `project_checks()`, installs CI and CODEOWNERS, and writes the deny rules last. Its P2 item still needs: a new branch from a clean tree, the approval hook and `on-stop.sh`.
+  - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
+  - Branch names: goblin-mode falls back to `rdd/<id-lowercase>`, but `check_record.py` matches the ID in a branch name case-sensitively, so only `Unit:` trailers attribute that work. Settle it with the P2 git-discipline task.
+- **Not confirmed as decisions** (built this way and reported to the maintainer): scripts (`deny_rules.py`, `codeowners.py`) instead of the static templates `todolist.md` asked for; `check.sh record` fails when a line follows the CODEOWNERS block.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), CI and CODEOWNERS templates, the read-only skeptic;
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the read-only skeptic (P3, not done yet);
   - **Migration:** rewire already-installed hooks from the new snippets; the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` gate rules from the template; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
 - **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** the guide asks for `Edit`/`Write` deny rules, but Claude Code never matches `Write(path)` and `Edit(path)` covers all its editing tools, so RDD generates only `Edit`; a leading `/` in them is the session's start folder, not the repo root; `on-stop.sh` clears its try counter when the check passes (the guide only says "3, counted per session"); RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar` (RDD's `check_record.py` reads keys generically; confirm SDD's readers do too); the guide's `**/approval.json` is outside the shared `protected-paths.txt` subset.
-- **Open (verify while implementing, guide §13):** Antigravity: that `bash ./hooks/x.sh` resolves from `.agents/` (its docs only show `node ./scripts/…`); Cursor: that project hooks run from the project root (its docs URL redirected to another vendor's site on 2026-12-30, so this was not confirmed at the source); Codex: `commandWindows` with Git Bash; whether Claude Code deny rules hold in `bypassPermissions` mode (not found in the docs read); Cursor deny rules; which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt`, its `prompt` payload field and its headless CLI name; Codex `Stop`: exit 2 sends back and `systemMessage` reaches the human; whether the block reason (which holds the one-time code) lands in transcript files.
+- **Open (verify while implementing, guide §13):** a live test that the generated deny rules are enforced in Claude Code (a nested headless test was refused by the session's permission check; `reference/deny-rules.md` lists three checks to do by hand); a real run of the CI template on GitHub, with current action versions; Antigravity: that `bash ./hooks/x.sh` resolves from `.agents/` (its docs only show `node ./scripts/…`); Cursor: that project hooks run from the project root (its docs URL redirected to another vendor's site on 2026-12-30, so this was not confirmed at the source); Codex: `commandWindows` with Git Bash; whether Claude Code deny rules hold in `bypassPermissions` mode (not found in the docs read); Cursor deny rules; which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt`, its `prompt` payload field and its headless CLI name; Codex `Stop`: exit 2 sends back and `systemMessage` reaches the human; whether the block reason (which holds the one-time code) lands in transcript files.
 
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
 
-### 2026-12-30 — launch hook reads approval.json, hook paths
+### 2026-12-30 — P0 finished, most of P1
 
+- Finished P0: `block-unapproved-launch.sh` reads `approval.json`; hook wiring works from any folder, in a different form per harness; `hooks/hooks-policy.md` has the reach table; `scripts/deny_rules.py` and `reference/deny-rules.md` cover the deny rules.
+- From P1: goblin-mode needs a `pre-authorized` record; added the CI workflow template, `scripts/codeowners.py` and the branch-rule checklist.
+- Found in vendor docs: Claude Code never matches `Write(path)` rules (`check_record.py` now expects `Edit` only), Codex documents no `args`, and the old Antigravity hook paths were probably wrong.
 - Maintainer confirmed the two open Stop-hook choices (Maintainer decisions).
-- `block-unapproved-launch.sh` now needs a `start` record in `approval.json` instead of the registry status. Updated `hooks/hooks-policy.md`, and the sentences in `autonomy-policy.md` and goblin-mode that said the hook reads the status.
-- Tested on a copy of the examples: no record, approved, pre-authorized, claim only, wrong unit, malformed and empty files, CRLF, ID suffixes, Cursor and Antigravity output.
-- Rewired every snippet in `hooks/settings-snippets.md` so it works from a subfolder. The guide's `args` form fits only Claude Code: Codex documents no `args` and no project variable. The Antigravity paths were probably wrong before (`.agents/.agents/hooks/`).
-- Tested the Claude Code, Codex and Antigravity commands by hand from a subfolder of a path with a space; not run inside the harnesses.
-- Finished `hooks/hooks-policy.md`: the reach table (guide §4), the side-effect list named as the approval hook's README, and rollout steps for both.
-- Wrote `scripts/deny_rules.py` and `reference/deny-rules.md`. Vendor docs showed `Write(path)` rules never match in Claude Code, so `check_record.py` now expects `Edit` only.
-- P0 is done.
-- Reworked goblin-mode around the `pre-authorized` record (guide §8), and every doc that said the invocation passes the gates.
-- Left: the rest of P1, starting with the CI and CODEOWNERS templates.
+- Tested on scratch copies, including simulated PRs. Not tested inside any harness or on GitHub. Local CI checks pass.
+- Left: the autonomy policy and the cloud instructions template (P1), then P2.
 
 ### 2026-12-21 (4) — on-stop.sh, and the unconfirmed choices settled
 

@@ -35,7 +35,7 @@ For Claude Code (*verify*: not confirmed, test it before relying on it):
 | Approval by word (`approve-by-word.sh`) | yes | no: nobody is there to type the code (by design) | yes, if repo hooks run there (verify) | **no**: run `approve.py` in a local checkout | n/a |
 | CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes |
 
-CI and branch rules reach a session when its work is pushed as a PR, and they block the merge only if the branch requires them.
+CI and branch rules reach a session when its work is pushed as a PR, and they block the merge only if the branch requires them (`reference/ci-and-branch-rules.md`).
 
 Other harnesses: assume hooks run only in local sessions where the project is trusted, until you have tested headless and cloud runs.
 

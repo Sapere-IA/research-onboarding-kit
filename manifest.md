@@ -51,6 +51,7 @@
 - `output-project-structure.md`
 - `questions.md`
 - `reference/autonomy-policy.md`
+- `reference/ci-and-branch-rules.md`
 - `reference/cli-vs-mcp-policy.md`
 - `reference/compute-budget-policy.md`
 - `reference/context-economy.md`
@@ -71,6 +72,7 @@
 - `scripts/check_frozen.py`
 - `scripts/check_placeholders.py`
 - `scripts/check_record.py`
+- `scripts/codeowners.py`
 - `scripts/deny_rules.py`
 - `scripts/protected-paths.txt`
 - `scripts/render.ps1`
@@ -106,6 +108,7 @@
 - `skills/research-workflow/workflow.md`
 - `templates/AGENTS.md.template`
 - `templates/CLAUDE.md.template`
+- `templates/ci/rdd-check.yml.template`
 - `templates/config.yaml.template`
 - `templates/decisions/answers.md.template`
 - `templates/decisions/architecture-decisions.md.template`
