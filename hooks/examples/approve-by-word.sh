@@ -183,7 +183,9 @@ $forms"
     (if .change then "Change: \(.change)" else empty end),
     (.metrics_and_gate // [] | .[]),
     (if .verdict then "Verdict: \(.verdict)" else empty end),
+    (if (.modules // []) != [] then "Modules: \(.modules | join(", "))" else empty end),
     (if .summary then "Summary: \(.summary)" else empty end),
+    (if .test_files then "Tests:  \(.test_files | join(", ")) (locked by this approval)" else empty end),
     "Scope:  \(.scope | join(", "))",
     "Hashes: \(.hashes | to_entries | map("\(.key) \(.value)") | join(", "))"')"
   n4="$(od -An -N4 -tu4 /dev/urandom | tr -d ' \n')"

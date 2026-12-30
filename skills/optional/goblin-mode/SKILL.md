@@ -46,9 +46,9 @@ If either fails, stop. End the message with the line above, with the real ID
 filled in. Never run `approve.py`, never write or edit `approval.json`, and
 never take "goblin mode", "go" or "yes" in the chat as the pre-authorization.
 
-The record hashes the card's Hypothesis, Change under test, Baseline, and
-Metrics and gate (an infra module: the whole `spec.md`), and lists the paths
-the run may change (`scope`). Both are fixed for the run: if the work needs a
+The record hashes the card's Hypothesis, Change under test, Baseline, Metrics
+and gate, and Modules (an infra module: the spec's sections from Contract to Out
+of scope, plus its test files), and lists the paths the run may change (`scope`). Both are fixed for the run: if the work needs a
 change to that text or a path outside the scope, stop early (§ When the run
 stops early) and ask for a new pre-authorization.
 

@@ -57,7 +57,20 @@ BASH = (
     "claude * -p*",
     "claude * --print*",
     "codex exec*",
+    "codex * exec*",
     "cursor-agent*",
+    "grok -p*",
+    "grok --single*",
+    "grok * -p*",
+    "grok * --single*",
+)
+# Only with the approval hook installed: the agent must not run it with a
+# hand-made payload, nor read the one-time code Claude Code saves in its files.
+APPROVAL_HOOK = "approve-by-word.sh"
+APPROVAL_RULES = (
+    "Bash(*approve-by-word*)",
+    "Read(~/.claude/projects/*/*.jsonl)",
+    "Read(~/.claude/history.jsonl)",
 )
 
 
@@ -69,6 +82,8 @@ def build(root: Path, read: list[str], bash: list[str]) -> list[str]:
     rules = [r for p, review_only in entries or [] if not review_only for r in check_record.claude_rules(p)]
     rules += [f"Read({p})" for p in (*READ, *read)]
     rules += [f"Bash({c})" for c in BASH] + [check_record.APPROVE_RULE]
+    if (root / os.environ.get("RDD_HARNESS_DIR", ".claude") / "hooks" / APPROVAL_HOOK).is_file():
+        rules += APPROVAL_RULES
     rules += [f"Bash({c})" for c in bash]
     return list(dict.fromkeys(rules))
 

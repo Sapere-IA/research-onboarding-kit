@@ -110,7 +110,20 @@ state=$(jq -r --arg id "$id" '
   then (if any(.[]; .gate | index("start")) then "approved" else "missing" end)
   else "malformed" end' "$approval" 2>/dev/null | tr -d '\r') || state="malformed"
 case "$state" in
-  approved) exit 0 ;;
+  approved) ;;
   missing) rdd_block "Blocked by RDD policy: experiments/$id/approval.json has no \`start\` record, so no config, launcher or run yet (gate 1). $how" ;;
   *) rdd_block "Blocked by RDD policy: experiments/$id/approval.json is not a valid list of approval records for '$id'. Only the researcher fixes it: stop and report this (scripts/check.sh record gives the details)." ;;
 esac
+
+# A launcher also needs every module the card names to be done, with a current approval.
+case "$rel" in launchers/*|*/launchers/*) ;; *) exit 0 ;; esac
+grep -Eqi '^##[[:space:]]+modules[[:space:]]*$' "$rdd_project_dir/experiments/$id/card.md" || exit 0
+py=$(command -v python3 || command -v python || true)
+if [ -z "$py" ] || [ ! -f "$rdd_project_dir/scripts/check_record.py" ]; then
+  rdd_block "Blocked by RDD policy: can't check the modules experiment '$id' depends on (needs Python 3 and scripts/check_record.py). Stop and report this."
+fi
+if ! problems=$("$py" "$rdd_project_dir/scripts/check_record.py" --root "$rdd_project_dir" --launch "$id" 2>&1); then
+  rdd_block "Blocked by RDD policy: experiment '$id' can't launch yet, because a module it depends on isn't ready.
+$problems"
+fi
+exit 0

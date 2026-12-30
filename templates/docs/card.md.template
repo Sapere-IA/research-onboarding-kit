@@ -40,6 +40,12 @@ C1: {{SINGLE_CHANGE}}
 M1: {{METRIC}}
 G1: {{GATE_CRITERION}} (M1).
 
+## Modules
+
+<!-- Software this experiment needs beyond its config and launcher: each module's ID in backticks, one per line, or None. Frozen at approval. No launch until each one is done (specs/<module>/spec.md). -->
+
+{{MODULES_OR_NONE}}
+
 ## Setup
 
 <!-- Every result-affecting knob lives in the config. Add a "Dependencies" row only when library/API versions matter (dependency-freshness pack). -->

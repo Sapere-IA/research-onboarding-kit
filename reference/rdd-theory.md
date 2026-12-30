@@ -79,7 +79,8 @@ Not every task is an experiment. Onboarding installs three work types:
 
 1. **Infrastructure task** (pipelines, libraries, eval code) — ordinary software,
    gets ordinary software discipline: a short spec (module contract + acceptance
-   tests) before code, tests must pass. This is the mini-SDD path.
+   tests) before code, tests must pass. This is the mini-SDD path. Software that
+   only one experiment needs takes it too.
 2. **Experiment** (the core unit) — the experiment card and the loop above.
 3. **Analysis / writing task** — produces a report or document whose every
    quantitative claim cites an experiment card or dataset by ID.

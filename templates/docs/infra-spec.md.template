@@ -28,9 +28,15 @@ REQ-1: {{REQUIREMENT}}
 
 ## Acceptance tests
 
-<!-- One line each, naming the requirement it proves. Tests pass before done. -->
+<!-- One line each, naming the requirement it proves. Tests pass before `status: done`. -->
 
 AT-1: {{TEST}} (REQ-1).
+
+## Test files
+
+<!-- The executable tests above, one file per line in backticks. Write them first and show them failing. Approval locks them: changing one later needs a new approval. -->
+
+- `{{TEST_FILE}}`
 
 ## Files to change
 
@@ -46,8 +52,8 @@ AT-1: {{TEST}} (REQ-1).
 
 <!-- ≤ ~8 small tasks; markers [ ] [>] [x] [!]. -->
 
-1. [ ] T1: Write the failing tests — AT-1.
-2. [ ] T2: Implement — Smallest change that satisfies REQ-1.
+1. [ ] T1: Write the tests and show them failing, before approval — AT-1.
+2. [ ] T2: After approval, implement — Smallest change that satisfies REQ-1.
 3. [ ] T3: Run the tests — `{{TEST_COMMAND}}`.
 
 ## Review

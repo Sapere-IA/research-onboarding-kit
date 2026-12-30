@@ -25,15 +25,18 @@ The hook **scripts are the same file in every harness**; only the wiring differs
 
 For Claude Code (*verify*: not confirmed, test it before relying on it):
 
-| Layer | Local interactive | Local headless (`-p`) | Cloud session, one repo | Cloud Project thread | PR / CI |
-| --- | --- | --- | --- | --- | --- |
-| Instruction file (`AGENTS.md`) | yes | yes | yes | yes | n/a |
-| Skills in the repo | yes | yes (verify) | yes | usually | n/a |
-| Hooks and deny rules in the repo (`.claude/settings.json`) | yes | yes (verify) | yes | **no** | n/a |
-| User settings (personal deny rules, sandbox, auto mode) | yes | yes | **no** | **no** | n/a |
-| OS sandbox | if enabled in user settings | same | the cloud machine is the boundary | same | n/a |
-| Approval by word (`approve-by-word.sh`) | yes | no: nobody is there to type the code (by design) | yes, if repo hooks run there (verify) | **no**: run `approve.py` in a local checkout | n/a |
-| CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes |
+| Layer | Local interactive | Local headless (`-p`) | Cloud session, one repo | Cloud session, several repos | Cloud Project thread | PR / CI |
+| --- | --- | --- | --- | --- | --- | --- |
+| Instruction file (`AGENTS.md`) | yes | yes; not with `--bare` | yes | not at start, or only once a file there is touched (verify) | yes | n/a |
+| Skills in the repo | yes | yes; not with `--bare` | yes | verify | usually | n/a |
+| Hooks in the repo | yes | yes, even in a folder never trusted; not with `--bare` | yes, until a repo is added | **no** | **no** | n/a |
+| Deny rules in the repo | yes | yes | yes, until a repo is added | **no** | **no** | n/a |
+| User settings (personal deny rules, sandbox, auto mode) | yes | yes | **no** | **no** | **no** | n/a |
+| OS sandbox | if enabled in user settings | same | the cloud machine is the boundary | same | same | n/a |
+| Approval by word (`approve-by-word.sh`) | yes | no: nobody is there to type the code (by design) | yes, if repo hooks run there (verify) | **no**: run `approve.py` in a local checkout | **no**: run `approve.py` in a local checkout | n/a |
+| CI checks, CODEOWNERS, branch rules | yes | yes | yes | yes | yes | yes |
+
+Checked against the Claude Code docs on 2026-12-30, not run. A Project thread run as a Remote Control session uses that machine's hooks and rules. Start local sessions at the repo root: the shared settings file is read from the session's working directory, and a leading `/` in a path rule anchors there.
 
 CI and branch rules reach a session when its work is pushed as a PR, and they block the merge only if the branch requires them (`reference/ci-and-branch-rules.md`).
 
@@ -99,7 +102,7 @@ All are **examples, disabled by default**. Installing the kit enables none.
 | `frozen-path-warning.sh` | Advisory | Write to a frozen-manifest path: warns. |
 | `smoke-test-reminder.sh` | Advisory | Launcher written for an ID with no `smoke_passed`: reminds to run the smoke test first. |
 | `post-results-reminder.sh` | Advisory | File lands under `results/<ID>/`: reminds to fill Results and Runs from real outputs, update the registry, run the skeptic and re-render. |
-| `block-unapproved-launch.sh` | Blocking (opt-in) | Denies writes to `configs/<ID>*` or `launchers/<ID>*` unless `experiments/<ID>/approval.json` holds a `start` record (gate 1). It ignores the registry and the card's status, which the agent writes. Denies when the file matches no card or the approval file is malformed. It doesn't compare the approved hashes with the card: `scripts/check.sh record` does. |
+| `block-unapproved-launch.sh` | Blocking (opt-in) | Denies writes to `configs/<ID>*` or `launchers/<ID>*` unless `experiments/<ID>/approval.json` holds a `start` record (gate 1). A launcher also needs every module in the card's `## Modules` to be `done` with a current approval (Python 3). It ignores the registry and the card's status, which the agent writes. Denies when the file matches no card or the approval file is malformed. It doesn't compare the approved hashes with the card: `scripts/check.sh record` does. |
 | `block-frozen-writes.sh` | Blocking (opt-in) | Denies writes under any non-retired frozen path. |
 | `on-stop.sh` | Blocking (opt-in) | Stop event. Runs `scripts/check.sh record` (`all` when remote, `CLAUDE_CODE_REMOTE=true`, or when the researcher sets `RDD_CHECK_ALL=1`, knowing hooks run unsandboxed). Check exit 1: sends the agent back with the last 80 lines and "don't work around a check", at most 3 tries per session, then lets it stop with a message to the researcher (the PR lists the failing checks; CI still fails). Check exit 3: lets the agent stop and shows the researcher what to do (the approval phrase and the `approve.py` command); no try is spent. A pass clears the counter. Claude Code; Codex: verify; not Cursor, Antigravity or OpenCode, where CI runs the checks. |
 | `approve-by-word.sh` | Mutating (opt-in) | Prompt-submit event. The human types `approve <ID>`, `approve claim <ID>` or `pre-authorize <ID>` as the whole message: the hook blocks it and shows only the human a summary, the scope, short hashes and a one-time code. The same phrase plus the code runs `scripts/approve.py … --via prompt`, which refuses if the bar changed in between. Both steps are blocked, so neither the phrase nor the code reaches the agent. Messages of at most four words that start with `approve` or `pre-authorize` but aren't a valid form are blocked with the correct phrases; longer messages pass. Needs Python 3 and `jq`; without them it blocks candidate messages and prints the `approve.py` command. Claude Code, Codex and Cursor only (OpenCode and Antigravity have no usable prompt event: command only). |

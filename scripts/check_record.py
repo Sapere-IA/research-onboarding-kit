@@ -12,10 +12,15 @@ Checks:
                 `start`, Results and Verdict for `claim`).
   state         a card whose status needs a gate has its record: approved,
                 launched, analyzed and done need `start`; done needs `claim`.
+  modules       an experiment launched in this change has every module its card
+                names `done`, with a current `start` record. (The status is
+                written by the agent; `check.sh all` runs the tests in CI.)
   work          configs/<ID>*, launchers/<ID>* and results/<ID>/ exist only
                 for experiments with a `start` record.
   scope         changed files belong to the approved scopes of the units they
-                are attributed to (see below).
+                are attributed to (see below). A unit already `done` before the
+                change can't cover new work without a new approval in it. A
+                changed [review-only] path always needs an approved unit.
   frozen        scripts/check_frozen.py (frozen-artifact checksums; a missing
                 gitignored artifact is a note, not a failure).
   registry      scripts/validate_registry.py (state file vs cards).
@@ -26,14 +31,19 @@ Checks:
 Which unit a change belongs to:
   with a base (--base REF, $RDD_CHECK_BASE, or origin/$GITHUB_BASE_REF in CI):
       the files changed in BASE...HEAD plus uncommitted ones; the units named
-      by `Unit: <id>` trailers in BASE..HEAD, and the branch's unit
-      (`<kind>/<id>-<slug>`) for commits without a trailer. Authoritative.
-  without a base (local): uncommitted files; the units the registry marks
-      active (approved, launched, analyzed) and the branch's unit. A hint.
+      by `Unit: <id>` trailers in BASE..HEAD or, when no commit has one, the
+      branch's unit (`<kind>/<id>-<slug>`). Authoritative.
+  without a base (local): uncommitted files; the active units (experiments that
+      are approved, launched or analyzed; approved modules that aren't done; any
+      unit that became done since the last commit) and the branch's unit. A hint.
   Always: changed configs/<ID>*, launchers/<ID>* and results/<ID>/ files
   belong to experiment <ID>.
-  Always allowed: each attributed unit's own directory, experiments/registry.json,
+  Always allowed: each attributed unit's own directory, a module's test files
+  (locked by its approval instead), experiments/registry.json,
   notebook/, decisions/ and review feedback files (*.feedback.md).
+
+`--launch <ID>` runs only the `modules` check for one experiment, whatever its
+status; block-unapproved-launch.sh uses it.
 
 Exit codes (shared with the SDD kit): 0 pass, 1 a failure the agent can fix,
 3 blocked on a human. When both occur, 3 wins and the exit-1 failures are still
@@ -56,6 +66,7 @@ import approve  # noqa: E402  (shared hashing, sections and units)
 
 ACTIVE = {"approved", "launched", "analyzed"}
 NEEDS_START = {"approved", "launched", "analyzed", "done"}
+RAN = {"launched", "analyzed", "done"}
 ALWAYS_ALLOWED = ("experiments/registry.json", "notebook/**", "decisions/**")
 CODEOWNERS_PATHS = (".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS")
 REVIEW_ONLY = " [review-only]"
@@ -125,10 +136,18 @@ def card_status(root: Path, bar: Path, registry: dict[str, str]) -> str:
     uid = bar.parent.name
     if uid in registry:
         return registry[uid]
+    return file_status(bar)
+
+
+def file_status(path: Path) -> str:
     try:
-        lines = bar.read_text(encoding="utf-8").splitlines()
+        return frontmatter_status(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError):
         return ""
+
+
+def frontmatter_status(text: str) -> str:
+    lines = text.splitlines()
     if lines and lines[0].strip() == "---":
         for line in lines[1:]:
             if line.strip() == "---":
@@ -174,35 +193,25 @@ def validate_record(rec: object, uid: str, kind: str) -> str | None:
         return "scope must be a list of path patterns"
     try:
         for s in scope:
-            approve.validate_pattern(s)
+            if approve.validate_pattern(s) != s:
+                return f"scope pattern {s!r} must start with '/'"
     except approve.Refusal as exc:
         return str(exc)
     return None
 
 
-def stale_hashes(unit_dir: Path, rec: dict) -> list[str]:
-    """Hash keys of the record that no longer match the files."""
-    stale = []
-    for key, want in rec["hashes"].items():
-        name, _, section = key.partition("#")
-        path = unit_dir / name
-        if not name or "/" in name or "\\" in name or name.startswith(".") or not path.is_file():
-            stale.append(f"{key} (file missing)")
-            continue
-        try:
-            text = approve.read_text(path)
-            if section:
-                found = approve.sections(text)
-                if section.casefold() not in found:
-                    stale.append(f"{key} (section missing)")
-                    continue
-                text = found[section.casefold()]
-        except approve.Refusal as exc:
-            stale.append(f"{key} ({exc})")
-            continue
-        if approve.sha256(text) != want:
-            stale.append(key)
-    return stale
+def stale_hashes(root: Path, kind: str, bar: Path, rec: dict) -> list[str]:
+    """What no longer matches the record. The whole key set counts: a missing or
+    extra key is a changed bar too."""
+    claim = rec["gate"] == ["claim"]
+    try:
+        now, _ = approve.bar_hashes(root, kind, bar, claim=claim)
+    except approve.Refusal as exc:
+        return [str(exc)]
+    then = rec["hashes"]
+    return ([k for k in now if k in then and then[k] != now[k]]
+            + [f"{k} (not in the record)" for k in now if k not in then]
+            + [f"{k} (no longer there)" for k in then if k not in now])
 
 
 def how_to_approve(uid: str, rec: dict | None, gate: str) -> str:
@@ -238,7 +247,7 @@ def check_approvals(root: Path, units: dict, report: Report) -> dict[str, dict[s
             for gate in rec["gate"]:
                 latest[uid][gate] = rec
         for gate, rec in sorted(latest[uid].items(), key=lambda kv: kv[0] != "start"):
-            stale = stale_hashes(unit_dir, rec)
+            stale = stale_hashes(root, kind, bar, rec)
             if stale:
                 report.fail(3, "approvals", (
                     f"{uid}: the text approved for `{gate}` by {rec.get('approver')} at {rec.get('approved_at')} "
@@ -316,9 +325,105 @@ def branch_unit(branch: str, units: dict) -> str | None:
     return max(hits, key=len) if hits else None
 
 
-def attribute(root: Path, units: dict, base: str | None, report: Report) -> tuple[set[str], set[str], str] | None:
+class Before:
+    """Unit states before the change: at the merge base, or the last commit."""
+
+    def __init__(self, root: Path, base: str | None) -> None:
+        self.root = root
+        self.ref = "HEAD"
+        if base:
+            code, out = git(root, "merge-base", base, "HEAD")
+            self.ref = out.strip() if code == 0 and out.strip() else base
+        try:
+            data = json.loads(self.show("experiments/registry.json") or "{}")
+            self.registry = {str(e.get("id")): str(e.get("status", ""))
+                             for e in data.get("experiments", []) if isinstance(e, dict)}
+        except (ValueError, AttributeError, TypeError):
+            self.registry = {}
+
+    def show(self, rel: str) -> str | None:
+        code, out = git(self.root, "show", f"{self.ref}:./{rel}")
+        return out if code == 0 else None
+
+    def status(self, uid: str, bar: Path) -> str:
+        if uid in self.registry:
+            return self.registry[uid]
+        return frontmatter_status(self.show(bar.relative_to(self.root).as_posix()) or "")
+
+    def finished(self, uid: str, unit: tuple[str, Path, Path]) -> bool:
+        """Done before the change, and not approved again in it."""
+        _, unit_dir, bar = unit
+        if self.status(uid, bar) != "done":
+            return False
+        rel = (unit_dir / "approval.json").relative_to(self.root).as_posix()
+        return count_starts(self.show(rel)) >= count_starts(read_or_none(unit_dir / "approval.json"))
+
+
+def read_or_none(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def count_starts(text: str | None) -> int:
+    try:
+        records = json.loads(text or "[]")
+    except ValueError:
+        return 0
+    if not isinstance(records, list):
+        return 0
+    return sum(1 for r in records if isinstance(r, dict) and "start" in (r.get("gate") or []))
+
+
+def module_problems(root: Path, units: dict, latest: dict, uid: str) -> list[tuple[int, str]]:
+    """Why the modules named in a card aren't ready for a launch."""
+    try:
+        names = approve.card_modules(approve.read_text(units[uid][2]))
+    except (approve.Refusal, OSError) as exc:
+        return [(3, f"{uid}: {exc}")]
+    out = []
+    for name in names:
+        if name not in units or units[name][0] != "module" or not units[name][2].is_file():
+            out.append((1, f"{uid} depends on module '{name}', but specs/{name}/spec.md doesn't exist"))
+            continue
+        bar = units[name][2]
+        start = latest[name].get("start")
+        if not start:
+            out.append((3, f"{uid} depends on module '{name}', which has no valid `start` record: "
+                           f"{how_to_approve(name, None, 'start')}"))
+        elif stale_hashes(root, "module", bar, start):
+            out.append((3, f"{uid} depends on module '{name}', whose spec or tests changed after approval: "
+                           f"{how_to_approve(name, start, 'start')}"))
+        status = file_status(bar)
+        if status != "done":
+            out.append((1, f"{uid} depends on module '{name}', which is '{status or 'without a status'}', not 'done'. "
+                           "Finish it and make its tests pass before launching"))
+    return out
+
+
+def check_modules(root: Path, units: dict, latest: dict, before: Before, report: Report) -> None:
+    registry = load_registry(root)
+    for uid, (kind, _, bar) in units.items():
+        if kind != "experiment" or not bar.is_file() or card_status(root, bar, registry) not in RAN:
+            continue
+        if before.status(uid, bar) in RAN:
+            continue  # launched before this change; a module may have been reopened since
+        for code, message in module_problems(root, units, latest, uid):
+            report.fail(code, "modules", message)
+
+
+def spec_test_files(bar: Path) -> list[str]:
+    try:
+        return approve.test_files(approve.read_text(bar))
+    except (approve.Refusal, OSError):
+        return []
+
+
+def attribute(root: Path, units: dict, latest: dict, base: str | None, before: Before,
+              report: Report) -> tuple[set[str], set[str], str] | None:
     """(changed files, unit ids, how) or None when git can't say."""
-    code, top = git(root, "rev-parse", "--show-toplevel")
+    code, _ = git(root, "rev-parse", "--show-toplevel")
     if code != 0:
         report.note("scope: not a git repository; scope not checked")
         return None
@@ -332,19 +437,21 @@ def attribute(root: Path, units: dict, base: str | None, report: Report) -> tupl
             return None
         _, diff = git(root, "diff", "--name-only", "--no-renames", "-z", f"{base}...HEAD")
         changed |= {p for p in diff.split("\0") if p}
-        _, log = git(root, "log", "--format=%H%x1f%(trailers:key=Unit,valueonly,separator=%x2c)%x1e", f"{base}..HEAD")
-        for entry in log.split("\x1e"):
-            if "\x1f" not in entry:
-                continue
-            values = [v.strip() for v in entry.split("\x1f", 1)[1].split(",") if v.strip()]
-            if values:
-                named.update(values)
-            elif from_branch:
-                named.add(from_branch)
+        _, log = git(root, "log", "--format=%(trailers:key=Unit,valueonly,separator=%x2c)%x1e", f"{base}..HEAD")
+        named = {v.strip() for entry in log.split("\x1e") for v in entry.split(",") if v.strip()}
+        if not named and from_branch:
+            named.add(from_branch)
         how = f"commits {base}..HEAD"
     else:
         registry = load_registry(root)
-        named = {u for u, (k, _, bar) in units.items() if k == "experiment" and card_status(root, bar, registry) in ACTIVE}
+        for uid, (kind, _, bar) in units.items():
+            status = card_status(root, bar, registry) if kind == "experiment" else file_status(bar)
+            if status == "done":
+                active = before.status(uid, bar) != "done"  # or marking it done would turn the check off
+            else:
+                active = status in ACTIVE if kind == "experiment" else "start" in latest[uid]
+            if active:
+                named.add(uid)
         if from_branch:
             named.add(from_branch)
         how = "local: uncommitted changes, active units"
@@ -362,24 +469,36 @@ def attribute(root: Path, units: dict, base: str | None, report: Report) -> tupl
     return changed, named, how
 
 
-def check_scope(root: Path, units: dict, latest: dict, base: str | None, flagged: set[str], report: Report) -> None:
+def check_scope(root: Path, units: dict, latest: dict, base: str | None, before: Before, flagged: set[str],
+                review_only: list[str], report: Report) -> None:
     """Changed files against approved scopes; `flagged` units were already reported by the work check."""
-    got = attribute(root, units, base, report)
+    got = attribute(root, units, latest, base, before, report)
     if got is None:
         return
     changed, named, how = got
     if not changed:
         return
     if not named:
-        report.note(f"scope: no unit attributed ({how}); scope not checked")
+        high_risk = sorted(p for p in changed if matches(review_only, p))
+        if high_risk:
+            report.fail(3, "scope", f"[review-only] files changed without an approved unit ({', '.join(high_risk)}): they "
+                                    "need an approved card or infra-spec whose scope names them, and a `Unit: <ID>` "
+                                    "trailer in the commit")
+        else:
+            report.note(f"scope: no unit attributed ({how}); scope not checked")
         return
     allowed: list[str] = []
     unapproved = []
+    finished: dict[str, list[str]] = {}
     for uid in sorted(named):
-        kind, unit_dir, _ = units[uid]
+        kind, unit_dir, bar = units[uid]
         allowed.append(unit_dir.relative_to(root).as_posix() + "/**")
+        if kind == "module":
+            allowed += spec_test_files(bar)
         start = latest[uid].get("start")
-        if start:
+        if start and before.finished(uid, units[uid]):
+            finished[uid] = start["scope"]
+        elif start:
             allowed += start["scope"]
         else:
             unapproved.append(uid)
@@ -390,6 +509,13 @@ def check_scope(root: Path, units: dict, latest: dict, base: str | None, flagged
                 report.fail(3, "scope", f"{uid} has work but no `start` record ({', '.join(own_work)}): "
                                         f"{how_to_approve(uid, None, 'start')}")
     stray = sorted(p for p in changed if not always_allowed(p) and not matches(allowed, p))
+    for uid, scope in finished.items():
+        late = [p for p in stray if matches(scope, p)]
+        if late:
+            stray = [p for p in stray if p not in late]
+            report.fail(3, "scope", f"{uid} was already done before this change, so its approval doesn't cover new work "
+                                    f"({', '.join(late)}). Use a new unit, or the researcher approves it again: "
+                                    f"{how_to_approve(uid, None, 'start')}")
     if not stray:
         return
     listed = ", ".join(stray[:20]) + (f" and {len(stray) - 20} more" if len(stray) > 20 else "")
@@ -520,15 +646,30 @@ def run(root: Path, base: str | None) -> Report:
     units = find_units(root)
     latest = check_approvals(root, units, report)
     check_state(root, units, latest, report)
+    before = Before(root, base)
+    check_modules(root, units, latest, before, report)
     flagged = check_work_on_disk(root, units, latest, report)
-    check_scope(root, units, latest, base, flagged, report)
+    entries = load_protected(root, report)
+    review_only = [p for p, ro in entries or [] if ro]
+    check_scope(root, units, latest, base, before, flagged, review_only, report)
     run_script(root, "check_frozen.py", 3, "frozen", report)
     run_script(root, "validate_registry.py", 1, "registry", report)
     run_script(root, "check_placeholders.py", 1, "placeholders", report)
-    entries = load_protected(root, report)
     if entries is not None:
         check_codeowners(root, entries, report)
         check_deny_rules(root, entries, report)
+    return report
+
+
+def run_launch(root: Path, uid: str) -> Report:
+    report = Report()
+    units = find_units(root)
+    if uid not in units or units[uid][0] != "experiment":
+        report.fail(1, "modules", f"no experiment '{uid}'")
+        return report
+    latest = check_approvals(root, units, Report())  # other units' problems don't matter here
+    for code, message in module_problems(root, units, latest, uid):
+        report.fail(code, "modules", message)
     return report
 
 
@@ -555,9 +696,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="The record checks of check.sh record.")
     ap.add_argument("--root", default=".", help="project root (default: current directory)")
     ap.add_argument("--base", help="base ref for scope attribution (default: $RDD_CHECK_BASE, origin/$GITHUB_BASE_REF)")
+    ap.add_argument("--launch", metavar="ID", help="only check that this experiment's modules are ready")
     args = ap.parse_args(argv)
+    root = Path(args.root).resolve()
     try:
-        report = run(Path(args.root).resolve(), resolve_base(args.base))
+        report = run_launch(root, args.launch) if args.launch else run(root, resolve_base(args.base))
     except Exception as exc:  # the checker is protected: a crash needs a human
         print(f"check record: the checker crashed ({type(exc).__name__}: {exc}); "
               "the researcher reports it to the kit", file=sys.stderr)
