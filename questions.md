@@ -1,21 +1,22 @@
 # RDD onboarding questions
 
 Ask these **before** writing any project file, and record the answers in
-`decisions/answers.md`. Group them into one or two `AskUserQuestion` rounds; use
-free text where options don't fit (or the harness's equivalent question tool). Questions marked **(auto)** should first be
+`decisions/answers.md`. Ask one section at a time with the harness's question tool,
+each question with your best guess first; use free text where options don't fit. Questions marked **(auto)** should first be
 answered by inspecting the repository and only confirmed with the researcher.
 
 If the researcher wants a default recommendation, offer the **Recommended
 defaults profile** below as a single question first; if accepted, ask only the
 genuinely project-specific items (harness §0, domain & goal §A1, commands & compute §C,
-data & frozen artifacts §D, evaluation gate & smoke test §E, and any flagged
-deviations).
+data & frozen artifacts §D, evaluation gate & smoke test §E, the enforcement
+choices that need a person's own answer §F21–F25, and any flagged deviations).
 
 ---
 
 ## Recommended defaults profile
 
-Offer this first. If accepted, most of §F is set automatically.
+Offer this first. If accepted, §F16–F20 are set automatically. §F21–F25 are still asked, with
+the values below as the best guess: they change who can approve, merge or run unattended.
 
 ```yaml
 work_types: [infrastructure, experiment, analysis]   # all three installed
@@ -34,6 +35,13 @@ every_run_logged: true                                 # failures + negatives in
 compute_gate: ask_before_expensive_or_paid_runs
 memory_scope: project_default_global_only_with_explicit_approval
 autonomy: disabled_except_documented_readonly_monitoring
+approval_by_word: recommended_where_supported          # opt-in, asked in §F21; else approve.py
+end_of_turn_check: recommended_on_claude_code          # opt-in, asked in §F22
+ci_check_and_codeowners: recommended                   # needs an owner, asked in §F23
+merges: researcher_only                                # the agent opens PRs, never merges
+permission_mode: researcher_choice_with_deny_rules     # see §F24
+sandbox: recommended_if_sensitive_data                 # see §F24
+cloud_scheduled_headless: none                         # see §F25
 language_artifacts: project_language                   # kit files stay English
 dependency_freshness: advisory                         # see §F19
 optional_packs: recommend_per_answers                  # see §F16
@@ -125,6 +133,40 @@ The kit's files use the Claude Code layout as the reference; `reference/harness-
     adopt instead of its own templates? **(auto: look for `docs/`, `notebooks/`,
     `adr/`, an existing `NOTEBOOK`)**
 
+Enforcement and permissions. Explain each choice in a sentence before asking; the
+background is in `hooks/hooks-policy.md` and `reference/autonomy-policy.md`.
+
+21. **Approval by word** (Claude Code, Codex, Cursor): should typing `approve <ID>` in
+    the chat, then again with a one-time code, record a gate approval? Recommended
+    where supported. This hook writes `approval.json` and a temporary pending file:
+    show both writes (`hooks/hooks-policy.md`, "Safety classification") before
+    asking. If declined or unsupported, the approver runs
+    `python scripts/approve.py <ID>`.
+22. **Check at the end of each turn** (Claude Code; Codex: verify): should the agent be
+    sent back to fix what it can when `scripts/check.sh` fails? Recommended. Locally it
+    runs only the kit's own checks; running the project's tests too is a separate
+    yes, because hooks run outside the sandbox.
+23. **Review and merge:** who reviews changes to the protected files, and who merges?
+    Ask for the account or team name on the git host; never guess it. May the
+    installer add the CI check and CODEOWNERS? Can the repository have branch rules
+    (some GitHub plans don't offer them on private repositories)? Working alone
+    changes the review rule: see `reference/ci-and-branch-rules.md`.
+    **(auto: remote host, default branch, existing CI and CODEOWNERS)**
+24. **Permissions on the researcher's machine:**
+    - Which mode do they work in: auto, or asking before each action? Either is fine
+      with deny rules; neither knows the RDD gates.
+    - May the installer add deny rules, as its last step? Which files hold secrets or
+      sensitive data (paths only, never contents), and which commands publish, deploy
+      or delete data?
+    - Is there sensitive data (§D9)? Then recommend the OS sandbox in strict mode.
+
+    The researcher sets the mode and the sandbox in their own settings; the agent
+    never changes either.
+25. **Cloud, scheduled or headless sessions:** will any be used on this repository, and
+    for what? Default: none. If yes, the CI check stops being optional, because
+    hooks and deny rules don't reach every such session, and the installer writes
+    `cloud-instructions.md`. Is the project's data allowed to leave the machine (§D9)?
+
 ---
 
 ## What the agent must NOT assume
@@ -136,6 +178,8 @@ The kit's files use the Claude Code layout as the reference; `reference/harness-
 - Which artifacts are frozen, or what data is sensitive.
 - Which harness(es) the team uses beyond the one running the onboarding.
 - Which optional packs to install, or whether hooks are enabled.
+- Who owns the protected files, who merges, or any account name.
+- Which permission mode or sandbox the researcher uses, or that cloud sessions are allowed.
 - Whether autonomous monitoring beyond read-only is allowed.
 
 If a decision is missing, ask. Unknowns become explicit TODOs, never invented

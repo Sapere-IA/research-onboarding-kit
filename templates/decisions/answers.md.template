@@ -39,11 +39,18 @@ as `TODO`.
 ## F. Harness scope
 - Optional packs installed:
 - Optional packs declined:
-- Hooks: none / advisory only / advisory + blocking:
+- Hooks: none / advisory only / advisory + blocking (list the enabled ones):
 - Rendered pages (`*.html`): gitignored (default) / committed:
 - Dependency-freshness strictness (result-affecting required / all required / advisory):
 - MCPs configured / CLIs available (authenticated yes/no only):
 - Existing conventions adopted instead of kit templates (notebook/ADRs/style):
+- Approval by word: enabled / declined / not supported (then `scripts/approve.py`):
+- Check at the end of each turn: enabled / declined / not supported; project tests run locally too (yes/no):
+- Owner of the protected files (account or team) and who merges:
+- CI check and CODEOWNERS installed; branch rules applied / pending / not available on this plan:
+- Deny rules: harnesses that have them, extra files and commands denied; harnesses that rely on CI:
+- Permission mode and sandbox chosen by the researcher (set in their own settings):
+- Cloud, scheduled or headless sessions: none / which, and for what:
 
 ## Open TODOs
 - TODO:

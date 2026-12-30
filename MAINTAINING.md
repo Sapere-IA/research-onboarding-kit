@@ -37,11 +37,12 @@ _Updated 2026-12-30, after the third session of the day._
 
   - **`scripts/check_frozen.py`** reports a missing gitignored artifact as `NOT VERIFIED` without failing, and `check.sh record` shows the note, so CI can pass when frozen data isn't in git. Limit: if the folder itself exists in the clone (a tracked `.gitkeep`), it still counts as a checksum mismatch.
 
+  - **`questions.md`** §F21–F25 ask about approval by word, the end-of-turn check, review and merge, permissions and sandbox, and cloud sessions. They are asked even when the defaults profile is accepted. `answers.md.template` records them.
+
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** P0 and P1 are done. P2 is under way: `instructions.md` is done. Next is `questions.md` §F (permission posture, approval hook, defaults profile), then `templates/AGENTS.md.template` and the smaller items there. Then P3 and the release.
+- **Next:** P0 and P1 are done. P2 is under way: `instructions.md` and `questions.md` §F are done. Next is `templates/AGENTS.md.template`, then the smaller items there. Then P3 and the release.
 - **Notes for later tasks:**
   - `validate_structure.py` (P2) should learn the new scripts.
-  - `questions.md` §F (P2) should ask whether the project uses cloud, scheduled or headless sessions: that answer decides whether `cloud-instructions.md` is written. The project can't ship `autoMode`, which Claude Code ignores in project settings.
   - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
   - Branch names: goblin-mode falls back to `rdd/<id-lowercase>`, but `check_record.py` matches the ID in a branch name case-sensitively, so only `Unit:` trailers attribute that work. Settle it with the P2 git-discipline task.
 - **Not confirmed as a decision** (built this way): the enforcement proof is a script run from the kit, not a list of commands in `instructions.md`. It also tests `on-stop.sh` with a changed gate, which exits 0 with a message; the guide's "2 with a broken record" holds only for failures the agent can fix.
@@ -60,9 +61,10 @@ Newest first. One entry per session: what was done, what was decided, and what w
 
 - Rewrote `instructions.md` Phases 1, 3, 4 and 5 to follow guide §10, and wrote `scripts/prove_enforcement.sh`.
 - Found while testing it: gitignored frozen artifacts made every fresh clone, and so CI, exit 3. Changed `check_frozen.py` as the maintainer decided.
+- Added the enforcement and permission questions, `questions.md` §F21–F25, on a branch with a pull request: `main` requires one, and the earlier pushes had bypassed the rule.
 - Maintainer confirmed the three choices left open by the last sessions (Maintainer decisions).
 - Tested on scratch installs only, not inside any harness or on GitHub.
-- Left: the rest of P2, starting with `questions.md` §F, then P3 and the release.
+- Left: the rest of P2, starting with `templates/AGENTS.md.template`, then P3 and the release.
 
 ### 2026-12-30 (2) — P1 finished
 
