@@ -16,7 +16,11 @@ Usage:
 An artifact that is missing but gitignored is reported as `note: ... NOT
 VERIFIED` and doesn't fail: a fresh clone or CI never has it. Results that used
 it are only trustworthy if the check verified it on the machine that ran them.
+A folder that holds only placeholder files (.gitkeep, .keep, .gitignore,
+README.md) counts as missing, if git ignores new files in it. A pattern such as
+`*.bin` doesn't show that, so ignore the folder's contents (`data/x/*`).
 A missing artifact that git should have, or one with no checksum, still fails.
+So does a folder with only part of its data: one checksum covers all of it.
 
 Exit code 0 if every artifact present matches, 1 on any other problem.
 """
@@ -28,6 +32,10 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+
+# Files that keep an otherwise empty folder in git. They aren't data.
+PLACEHOLDERS = {".gitkeep", ".keep", ".gitignore", "README.md"}
 
 
 def hash_path(path: Path) -> str:
@@ -51,11 +59,28 @@ def _feed_file(h: "hashlib._Hash", path: Path) -> None:
             h.update(chunk)
 
 
-def gitignored(root: Path, rel: str) -> bool:
-    """True if git ignores this path. Both forms are tried: a `dir/` pattern
-    doesn't match a missing directory written without its slash."""
+def only_placeholders(path: Path) -> bool:
+    """True for a folder whose only files, if any, are placeholders."""
+    return path.is_dir() and all(
+        p.name in PLACEHOLDERS for p in path.rglob("*") if not p.is_dir())
+
+
+def data_not_in_git(root: Path, rel: str) -> bool:
+    """True if git ignores this artifact's data and tracks none of it, so its
+    absence is expected in a fresh clone."""
     bare = rel.rstrip("/")
-    for form in (bare, bare + "/"):
+    try:
+        p = subprocess.run(["git", "ls-files", "-z", "--", bare],
+                           cwd=root, capture_output=True, text=True, check=False)
+    except OSError:
+        return False
+    if p.returncode != 0:
+        return False
+    if any(f.rsplit("/", 1)[-1] not in PLACEHOLDERS for f in p.stdout.split("\0") if f):
+        return False  # git has data here, so a clone should too
+    # A `dir/` pattern doesn't match a missing directory written without its
+    # slash, and `dir/*` ignores the contents but not the folder.
+    for form in (bare, bare + "/", bare + "/rdd-frozen-probe"):
         try:
             p = subprocess.run(["git", "check-ignore", "-q", "--", form],
                                cwd=root, capture_output=True, check=False)
@@ -96,19 +121,27 @@ def main() -> int:
             problems.append(f"{rid}: manifest entry has no 'path'")
             continue
         target = root / rel
+        stored = rec.get("checksum")
+        empty = only_placeholders(target)
         try:
             actual = hash_path(target)
         except FileNotFoundError:
-            if rec.get("checksum") and gitignored(root, rel):
-                absent += 1
-                print(f"note: {rid}: NOT VERIFIED, {rel} is gitignored and not on this machine")
-                continue
+            actual = None
+
+        if stored and actual != stored and (actual is None or empty) \
+                and data_not_in_git(root, rel):
+            absent += 1
+            print(f"note: {rid}: NOT VERIFIED, {rel} is gitignored and its data "
+                  "is not on this machine")
+            continue
+        if actual is None:
             problems.append(f"{rid}: frozen path missing on disk: {rel}")
             continue
 
-        stored = rec.get("checksum")
         if not stored:
-            if args.write:
+            if empty:
+                problems.append(f"{rid}: {rel} holds no data, nothing to freeze")
+            elif args.write:
                 rec["checksum"] = actual
                 wrote = True
                 verified += 1
