@@ -14,9 +14,20 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-30, after the third session of the day._
+_Updated 2026-12-30, at the third session close of the day._
 
-- **State:** `main` at v2.2.0, plus work toward 3.0.0, all committed and pushed. Nothing below has run inside a real harness or on GitHub: tests used scratch copies.
+- **State:** v2.2.0 plus work toward 3.0.0, all committed and pushed. P0, P1 and P2 are done. `main` ends at `2d4e707`; the rest is in three stacked pull requests, open at this close (check with `gh pr list`):
+
+  | PR | Branch | Base | Holds |
+  |---|---|---|---|
+  | #1 | `feat/questions-permission-posture` | `main` | `questions.md` §F21–F25 |
+  | #2 | `feat/agents-template-reasons` | #1's branch | `templates/AGENTS.md.template` |
+  | #3 | `feat/classification-git-structure` | #2's branch | classification, git conventions, `validate_structure.py`, this handoff |
+
+  `main` requires a pull request, a review and three status checks. The maintainer's account can bypass that, and a direct push from it goes through with only a notice, so don't push to `main`. #1 is blocked on the review: GitHub doesn't let the account that opened it approve it.
+
+  What the work toward 3.0.0 contains (none of it has run inside a real harness, and the CI template hasn't run on GitHub; tests used scratch copies):
+
   - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
   - `hooks/examples/approve-by-word.sh`: the two-step prompt hook (phrase, then phrase plus a one-time code), the kit's first mutating hook, documented in `hooks/hooks-policy.md` and wired in `hooks/settings-snippets.md`;
   - `templates/docs/infra-spec.md.template` has a required `## Files to change` section (the module's approved scope);
@@ -31,26 +42,25 @@ _Updated 2026-12-30, after the third session of the day._
   - **`templates/ci/rdd-check.yml.template`** (one job, `rdd-check`, runs `check.sh all`), **`scripts/codeowners.py`** (writes a marked block that must stay last; `check.sh record` fails if a line follows it) and **`reference/ci-and-branch-rules.md`** (the researcher's checklist). `instructions.md` Phase 3 installs them and Phase 5 prints the checklist.
   - **`reference/autonomy-policy.md`** says hooks and deny rules don't load in cloud Project threads (link to the reach table), and has the auto-mode, OS-sandbox and per-run posture for Claude Code.
   - **`templates/cloud-instructions.md.template`**: text the researcher pastes into a cloud project or a scheduled/headless prompt, a task block and a pre-flight checklist. `instructions.md` Phase 3 step 16 writes it to `<harness-dir>/context/` when the project uses such sessions; Phase 5 says where to paste it.
-
   - **`instructions.md`** Phases 1, 3, 4 and 5 follow guide §10: no reading of secrets, a have/missing/n.a. report with the three riskiest gaps, a new branch from a clean tree, the approval and Stop hooks offered separately, the enforcement proof, and the list of what's left for the researcher.
   - **`scripts/prove_enforcement.sh`** (run from the kit, not installed) proves the enforcement in a temporary clone: a made-up experiment, the installed hooks fed with payloads, expected against actual exit codes. Tested on a scratch install, and on five sabotaged ones, which it caught.
-
   - **`scripts/check_frozen.py`** reports a missing gitignored artifact as `NOT VERIFIED` without failing, and `check.sh record` shows the note, so CI can pass when frozen data isn't in git. Limit: if the folder itself exists in the clone (a tracked `.gitkeep`), it still counts as a checksum mismatch.
-
   - **`questions.md`** §F21–F25 ask about approval by word, the end-of-turn check, review and merge, permissions and sandbox, and cloud sessions. They are asked even when the defaults profile is accepted. `answers.md.template` records them.
-
   - **`templates/AGENTS.md.template`**: every hard rule has its reason; protected files point to `protected-paths.txt`; a PR lists every failing check; a section says how a gate is approved.
-
   - **`classification-policy.md`**: the files a task touches can require a gate whatever its type. **Git conventions**: one unit per commit with a `Unit: <ID>` trailer, branches `<kind>/<ID>-<slug>` with the ID's exact case (goblin-mode's lowercase fallback is gone), and the `git-discipline` commit template, which the skill named but the kit never had. **`validate_structure.py`** requires every script `check.sh record` needs.
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** P0, P1 and P2 are done. Start P3 in `todolist.md`: the read-only skeptic, its rules for findings, the instruction audit in `rdd-update`, `failure-learning`, and the optional compaction hook. Then the release.
+- **Next:**
+  1. Merge #1, #2 and #3 in that order. The maintainer was asked whether the agent may merge them with the bypass permission and hasn't answered, so don't merge without a yes. Check that #2 and #3 target `main` before merging them (GitHub retargets them if the previous branch is deleted).
+  2. Then start P3 in `todolist.md` on a new branch from `main`: the read-only skeptic, its rules for findings, the instruction audit in `rdd-update`, `failure-learning`, and the optional compaction hook. If the PRs are still open, branch from #3 instead.
+  3. Then the release.
 - **Notes for later tasks:**
   - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
-- **Not confirmed as a decision** (built this way): the enforcement proof is a script run from the kit, not a list of commands in `instructions.md`. It also tests `on-stop.sh` with a changed gate, which exits 0 with a message; the guide's "2 with a broken record" holds only for failures the agent can fix.
+  - `check_frozen.py` still fails in a fresh clone when a gitignored frozen folder exists there without its data (a tracked `.gitkeep`). Listed in `todolist.md`.
+- **Not confirmed as decisions** (built this way): work goes through branches and pull requests (the maintainer answered "yes" to a question that offered both that and direct pushes); questions §F21–F25 are asked even when the defaults profile is accepted; the enforcement proof is a script run from the kit, not a list of commands in `instructions.md`. It also tests `on-stop.sh` with a changed gate, which exits 0 with a message; the guide's "2 with a broken record" holds only for failures the agent can fix.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the enforcement proof in onboarding, `check_frozen.py` no longer failing on missing gitignored artifacts, the read-only skeptic (P3, not done yet);
-  - **Migration:** rewire already-installed hooks from the new snippets; the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` gate rules from the template; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist; refresh a vendored `autonomy-policy.md`; offer `cloud-instructions.md` if the project uses cloud, scheduled or headless sessions.
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the enforcement proof in onboarding, `check_frozen.py` no longer failing on missing gitignored artifacts, onboarding questions §F21–F25, the reworked `AGENTS.md` template, classification that can't skip a gate, the `Unit:` trailer and branch names, the `git-discipline` commit template, `validate_structure.py` requiring the check scripts, the read-only skeptic (P3, not done yet);
+  - **Migration:** rewire already-installed hooks from the new snippets; the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` hard rules, "Approving a gate" section and git line from the template; ask questions §F21–F25 and record the answers; add the scripts before running the new `validate_structure.py`, which requires them; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist; refresh a vendored `autonomy-policy.md`; offer `cloud-instructions.md` if the project uses cloud, scheduled or headless sessions.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
 - **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** the guide asks for `Edit`/`Write` deny rules, but Claude Code never matches `Write(path)` and `Edit(path)` covers all its editing tools, so RDD generates only `Edit`; a leading `/` in them is the session's start folder, not the repo root; `on-stop.sh` clears its try counter when the check passes (the guide only says "3, counted per session"); RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar` (RDD's `check_record.py` reads keys generically; confirm SDD's readers do too); the guide's `**/approval.json` is outside the shared `protected-paths.txt` subset.
 - **Open (verify while implementing, guide §13):** a live test that the generated deny rules are enforced in Claude Code (a nested headless test was refused by the session's permission check; `reference/deny-rules.md` lists three checks to do by hand); a real run of the CI template on GitHub, with current action versions; the cloud instructions in a real Project thread and a scheduled run; the auto-mode and sandbox facts in `reference/autonomy-policy.md` (read in vendor docs, not run); Antigravity: that `bash ./hooks/x.sh` resolves from `.agents/` (its docs only show `node ./scripts/…`); Cursor: that project hooks run from the project root (its docs URL redirected to another vendor's site on 2026-12-30, so this was not confirmed at the source); Codex: `commandWindows` with Git Bash; whether Claude Code deny rules hold in `bypassPermissions` mode (not found in the docs read); Cursor deny rules; which other message sources fire the prompt hook (channels, Remote Control, task notifications); Codex: whether a block `reason` reaches the model and behavior under `codex exec`; Cursor: `beforeSubmitPrompt`, its `prompt` payload field and its headless CLI name; Codex `Stop`: exit 2 sends back and `systemMessage` reaches the human; whether the block reason (which holds the one-time code) lands in transcript files.
@@ -65,9 +75,10 @@ Newest first. One entry per session: what was done, what was decided, and what w
 - Found while testing it: gitignored frozen artifacts made every fresh clone, and so CI, exit 3. Changed `check_frozen.py` as the maintainer decided.
 - Added the enforcement and permission questions, `questions.md` §F21–F25, on a branch with a pull request: `main` requires one, and the earlier pushes had bypassed the rule.
 - Reworked the hard rules in `templates/AGENTS.md.template`, on a second branch stacked on the first, and finished P2 (classification, git conventions, `validate_structure.py`) on a third.
-- Maintainer confirmed the three choices left open by the last sessions (Maintainer decisions).
-- Tested on scratch installs only, not inside any harness or on GitHub.
-- Left: P3 and the release.
+- Maintainer confirmed the three choices left open by the last sessions, and the frozen-data change (Maintainer decisions).
+- Fixed two bugs found on the way: goblin-mode's lowercase branch name let `check.sh` skip the scope check, and `git-discipline` named a commit template the kit never had.
+- Tested on scratch installs only, not inside any harness. CI passes on all three pull requests.
+- Left: merging #1–#3, P3 and the release.
 
 ### 2026-12-30 (2) — P1 finished
 
