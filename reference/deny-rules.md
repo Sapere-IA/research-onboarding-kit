@@ -14,7 +14,7 @@ Write them **last, in one edit**: they take effect at once, and from then on onl
 | Merging | `gh pr merge` |
 | Approving a gate | `approve.py`, in any form |
 | Nested headless agents | `claude -p`, `claude --print`, `codex exec`, `grok -p`, `grok --single` (also with options before them) and `cursor-agent`: a nested run would show the agent the one-time approval code. Deny all of them in every installed harness. Cursor's CLI docs lead to `grok` since 2026-12; `cursor-agent` covers older installs |
-| The approval hook, where installed | running `approve-by-word.sh` by hand; reading the files where the harness saves the one-time code. Claude Code saves it in the session transcript, so `deny_rules.py` adds `Read` rules for the transcript and prompt-history **files**, not for the folder, which also holds the project memory. Not tested live; a shell command can still read them |
+| The approval hook, where installed | running `approve-by-word.sh` by hand; reading the files where the harness saves the one-time code. Claude Code saves it in the session transcript, so `deny_rules.py` adds `Read` rules for the transcript and prompt-history **files**, not for the folder, which also holds the project memory. The Read tool is refused on a transcript (tested on 2.1.358, headless; the history-file rule was not tested). Some shell commands can still read them |
 | Publishing, deploying, deleting data | the project's own commands; ask the researcher |
 
 ## Claude Code — `.claude/settings.json`
