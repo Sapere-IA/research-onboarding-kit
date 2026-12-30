@@ -16,7 +16,8 @@ Checks:
                 for experiments with a `start` record.
   scope         changed files belong to the approved scopes of the units they
                 are attributed to (see below).
-  frozen        scripts/check_frozen.py (frozen-artifact checksums).
+  frozen        scripts/check_frozen.py (frozen-artifact checksums; a missing
+                gitignored artifact is a note, not a failure).
   registry      scripts/validate_registry.py (state file vs cards).
   placeholders  scripts/check_placeholders.py.
   protected     scripts/protected-paths.txt is valid and in step with
@@ -505,6 +506,10 @@ def run_script(root: Path, name: str, code: int, check: str, report: Report) -> 
     if p.returncode != 0:
         detail = (p.stdout + p.stderr).strip().splitlines()
         report.fail(code, check, f"scripts/{name} failed:\n      " + "\n      ".join(detail[-30:]))
+        return
+    for line in p.stdout.splitlines():
+        if line.startswith("note: "):
+            report.note(f"{check}: {line[len('note: '):]}")
 
 
 # ---------------------------------------------------------------- main

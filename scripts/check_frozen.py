@@ -13,13 +13,19 @@ Usage:
     python scripts/check_frozen.py [--root .] [--manifest data/frozen-manifest.json]
     python scripts/check_frozen.py --write   # fill in missing checksums (first freeze)
 
-Exit code 0 if all frozen artifacts match, 1 on any mismatch/missing.
+An artifact that is missing but gitignored is reported as `note: ... NOT
+VERIFIED` and doesn't fail: a fresh clone or CI never has it. Results that used
+it are only trustworthy if the check verified it on the machine that ran them.
+A missing artifact that git should have, or one with no checksum, still fails.
+
+Exit code 0 if every artifact present matches, 1 on any other problem.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,6 +51,21 @@ def _feed_file(h: "hashlib._Hash", path: Path) -> None:
             h.update(chunk)
 
 
+def gitignored(root: Path, rel: str) -> bool:
+    """True if git ignores this path. Both forms are tried: a `dir/` pattern
+    doesn't match a missing directory written without its slash."""
+    bare = rel.rstrip("/")
+    for form in (bare, bare + "/"):
+        try:
+            p = subprocess.run(["git", "check-ignore", "-q", "--", form],
+                               cwd=root, capture_output=True, check=False)
+        except OSError:
+            return False
+        if p.returncode == 0:
+            return True
+    return False
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", default=".")
@@ -63,6 +84,8 @@ def main() -> int:
     entries = data.get("frozen", [])
     problems: list[str] = []
     wrote = False
+    verified = 0
+    absent = 0
 
     for rec in entries:
         if rec.get("retired"):
@@ -76,6 +99,10 @@ def main() -> int:
         try:
             actual = hash_path(target)
         except FileNotFoundError:
+            if rec.get("checksum") and gitignored(root, rel):
+                absent += 1
+                print(f"note: {rid}: NOT VERIFIED, {rel} is gitignored and not on this machine")
+                continue
             problems.append(f"{rid}: frozen path missing on disk: {rel}")
             continue
 
@@ -84,12 +111,15 @@ def main() -> int:
             if args.write:
                 rec["checksum"] = actual
                 wrote = True
+                verified += 1
                 print(f"{rid}: recorded checksum {actual}")
             else:
                 problems.append(f"{rid}: no checksum recorded (run with --write to freeze)")
         elif stored != actual:
             problems.append(f"{rid}: CHECKSUM MISMATCH -- frozen artifact changed!\n"
                             f"      stored: {stored}\n      actual: {actual}")
+        else:
+            verified += 1
 
     if wrote:
         manifest_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -99,7 +129,8 @@ def main() -> int:
         for p in problems:
             print(f"  - {p}")
         return 1
-    print(f"frozen-artifact check OK ({len(entries)} entries).")
+    print(f"frozen-artifact check OK ({verified} verified"
+          + (f", {absent} NOT VERIFIED" if absent else "") + ").")
     return 0
 
 

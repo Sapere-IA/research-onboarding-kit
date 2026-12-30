@@ -27,7 +27,7 @@ Default to skepticism: if a check is uncertain, mark it a concern, not a pass.
 
 - [ ] Any overlap between train and eval/test? Between pretraining corpus and the
       eval set?
-- [ ] Were the frozen inputs verified with `check_frozen.py` at run time? Did the
+- [ ] Were the frozen inputs verified with `check_frozen.py` at run time (`NOT VERIFIED` is not)? Did the
       validation/test set change?
 - [ ] Was any tuning done against the frozen test set? (That is leakage.)
 - [ ] Implausibly good results → check identity/leakage before believing them.

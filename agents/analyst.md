@@ -29,7 +29,7 @@ Every run gets a row in the card's **Runs** table, failures included.
 
 When `results/<ID>/` has real outputs:
 
-1. Verify the environment snapshot exists and `check_frozen.py` is green for the frozen inputs.
+1. Verify the environment snapshot exists and `check_frozen.py` is green for the frozen inputs (`NOT VERIFIED` is not green).
 2. Compute the declared metrics; run sanity/calibration/variance checks.
 3. Fill **Results** from real outputs only (table cells `!ok` / `!blocking` / `!warning` against `G1`); link the artifact files. Record failures and negative results with the same care as wins.
 4. Set `status: analyzed` (card frontmatter + registry), re-render the card (`sh scripts/render.sh experiments/<ID>/card.md`), and flag that the `skeptic` runs before a verdict is proposed.

@@ -75,6 +75,7 @@
 - `scripts/codeowners.py`
 - `scripts/deny_rules.py`
 - `scripts/protected-paths.txt`
+- `scripts/prove_enforcement.sh`
 - `scripts/render.ps1`
 - `scripts/render.sh`
 - `scripts/update-manifest.sh`

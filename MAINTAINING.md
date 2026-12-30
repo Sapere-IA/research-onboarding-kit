@@ -14,7 +14,7 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-30, at the second session close of the day._
+_Updated 2026-12-30, after the third session of the day._
 
 - **State:** `main` at v2.2.0, plus work toward 3.0.0, all committed and pushed. Nothing below has run inside a real harness or on GitHub: tests used scratch copies.
   - `scripts/approve.py`: writes `<unit-dir>/approval.json` records (start, claim, pre-authorized; experiments and infra modules), with `--via`, `--preview` and `--expect-digest`;
@@ -32,18 +32,21 @@ _Updated 2026-12-30, at the second session close of the day._
   - **`reference/autonomy-policy.md`** says hooks and deny rules don't load in cloud Project threads (link to the reach table), and has the auto-mode, OS-sandbox and per-run posture for Claude Code.
   - **`templates/cloud-instructions.md.template`**: text the researcher pastes into a cloud project or a scheduled/headless prompt, a task block and a pre-flight checklist. `instructions.md` Phase 3 step 16 writes it to `<harness-dir>/context/` when the project uses such sessions; Phase 5 says where to paste it.
 
+  - **`instructions.md`** Phases 1, 3, 4 and 5 follow guide §10: no reading of secrets, a have/missing/n.a. report with the three riskiest gaps, a new branch from a clean tree, the approval and Stop hooks offered separately, the enforcement proof, and the list of what's left for the researcher.
+  - **`scripts/prove_enforcement.sh`** (run from the kit, not installed) proves the enforcement in a temporary clone: a made-up experiment, the installed hooks fed with payloads, expected against actual exit codes. Tested on a scratch install, and on five sabotaged ones, which it caught.
+
+  - **`scripts/check_frozen.py`** reports a missing gitignored artifact as `NOT VERIFIED` without failing, and `check.sh record` shows the note, so CI can pass when frozen data isn't in git. Limit: if the folder itself exists in the clone (a tracked `.gitkeep`), it still counts as a checksum mismatch.
+
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** P0 and P1 are done. Start P2 in `todolist.md`: `instructions.md` Phases 1, 3, 4 (enforcement smoke test) and 5; `questions.md` §F (permission posture, approval hook); `templates/AGENTS.md.template`; and the smaller items there. Then P3 and the release.
-- **Still open on approval by word:** the installer offering the hook and the Phase 4 smoke test (P2).
+- **Next:** P0 and P1 are done. P2 is under way: `instructions.md` is done. Next is `questions.md` §F (permission posture, approval hook, defaults profile), then `templates/AGENTS.md.template` and the smaller items there. Then P3 and the release.
 - **Notes for later tasks:**
   - `validate_structure.py` (P2) should learn the new scripts.
-  - `instructions.md` Phase 3 already copies the approval and check scripts, fills `project_checks()`, installs CI and CODEOWNERS, and writes the deny rules last. Its P2 item still needs: a new branch from a clean tree, the approval hook and `on-stop.sh`.
-  - `questions.md` §F (P2) should ask whether the project uses cloud, scheduled or headless sessions: that answer decides whether `cloud-instructions.md` is written. Phase 5 (P2) can take the auto-mode and sandbox setup from `reference/autonomy-policy.md`; the project can't ship `autoMode`, which Claude Code ignores in project settings.
+  - `questions.md` §F (P2) should ask whether the project uses cloud, scheduled or headless sessions: that answer decides whether `cloud-instructions.md` is written. The project can't ship `autoMode`, which Claude Code ignores in project settings.
   - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
   - Branch names: goblin-mode falls back to `rdd/<id-lowercase>`, but `check_record.py` matches the ID in a branch name case-sensitively, so only `Unit:` trailers attribute that work. Settle it with the P2 git-discipline task.
-- **Not confirmed as decisions** (built this way and reported to the maintainer): scripts (`deny_rules.py`, `codeowners.py`) instead of the static templates `todolist.md` asked for; `check.sh record` fails when a line follows the CODEOWNERS block; in the cloud instructions, stopping at a gate counts as done, the smoke test is the largest run allowed (approved experiments only), and fix attempts stop after 3 per failure.
+- **Not confirmed as a decision** (built this way): the enforcement proof is a script run from the kit, not a list of commands in `instructions.md`. It also tests `on-stop.sh` with a changed gate, which exits 0 with a message; the guide's "2 with a broken record" holds only for failures the agent can fix.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the read-only skeptic (P3, not done yet);
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the enforcement proof in onboarding, `check_frozen.py` no longer failing on missing gitignored artifacts, the read-only skeptic (P3, not done yet);
   - **Migration:** rewire already-installed hooks from the new snippets; the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` gate rules from the template; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist; refresh a vendored `autonomy-policy.md`; offer `cloud-instructions.md` if the project uses cloud, scheduled or headless sessions.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v6.md`, a verbatim copy of the agreed `GUIDE.md` v6 (SHA-256 `f81a64a4…4e341984`). v5 was agreed in `../rdd-sdd-chat/claude-code-best-practices/`; v6 adds approval by word, agreed in `../rdd-sdd-chat/approval-by-word/` (turns 01–05). Change it only through a new exchange with the SDD session, then copy it again.
 - **Keep in step with the SDD kit:** the shared formats (`approval.json` including the optional `via` field, `protected-paths.txt` syntax, `check.sh` modes and exit codes 0/1/3, `on-stop.sh`, the by-word phrases and two-step flow) must match what `sdd-onboarding-kit` ships. Check before tagging 3.0.0. **To agree with SDD:** the guide asks for `Edit`/`Write` deny rules, but Claude Code never matches `Write(path)` and `Edit(path)` covers all its editing tools, so RDD generates only `Edit`; a leading `/` in them is the session's start folder, not the repo root; `on-stop.sh` clears its try counter when the check passes (the guide only says "3, counted per session"); RDD writes one hash per section (`card.md#Hypothesis`, …), not the guide example's single `card.md#bar` (RDD's `check_record.py` reads keys generically; confirm SDD's readers do too); the guide's `**/approval.json` is outside the shared `protected-paths.txt` subset.
@@ -52,6 +55,14 @@ _Updated 2026-12-30, at the second session close of the day._
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-30 (3) — `instructions.md` (P2)
+
+- Rewrote `instructions.md` Phases 1, 3, 4 and 5 to follow guide §10, and wrote `scripts/prove_enforcement.sh`.
+- Found while testing it: gitignored frozen artifacts made every fresh clone, and so CI, exit 3. Changed `check_frozen.py` as the maintainer decided.
+- Maintainer confirmed the three choices left open by the last sessions (Maintainer decisions).
+- Tested on scratch installs only, not inside any harness or on GitHub.
+- Left: the rest of P2, starting with `questions.md` §F, then P3 and the release.
 
 ### 2026-12-30 (2) — P1 finished
 
@@ -119,6 +130,19 @@ Newest first. One entry per session: what was done, what was decided, and what w
 ## Maintainer decisions
 
 Dated, with the options rejected.
+
+### 2026-12-30 — Frozen artifacts that aren't in git
+
+- **Decision:** `check_frozen.py` reports a missing gitignored artifact as `NOT VERIFIED` and passes. A changed checksum, a missing tracked artifact and an entry without a checksum still fail. CI therefore doesn't verify that data.
+- **Rejected:** fetching the data in CI, impractical for large or restricted datasets.
+
+### 2026-12-30 — Confirmed: generated rules, CODEOWNERS order, cloud limits
+
+- **Decision:** deny rules and CODEOWNERS are generated by scripts (`deny_rules.py`, `codeowners.py`) from `protected-paths.txt`.
+- **Rejected:** the static templates `todolist.md` asked for.
+- **Decision:** `check.sh record` fails when any line follows the generated CODEOWNERS block, because the last matching line wins.
+- **Rejected:** allowing later lines, which could take a protected path from its owner.
+- **Decision:** in the cloud instructions, stopping at a gate counts as done, the smoke test is the largest run allowed (approved experiments only), and fix attempts stop after 3 per failure.
 
 ### 2026-12-30 — Confirmed: Stop hook counter and reach
 

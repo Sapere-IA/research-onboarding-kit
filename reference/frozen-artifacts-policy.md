@@ -61,7 +61,9 @@ hooks. Each entry records identity and integrity:
 
 - **`scripts/check_frozen.py`** — recomputes checksums for every manifest entry
   and reports any mismatch (corruption or accidental mutation) or any missing
-  file. Run it before trusting an evaluation, and in the
+  file. A missing artifact that is gitignored is reported as `NOT VERIFIED`
+  without failing, because a fresh clone or CI never has it; so CI doesn't
+  check that data, and only a machine that holds it can. Run it before trusting an evaluation, and in the
   `reproducibility-audit`. A mismatch is a stop-and-investigate event.
 - **`frozen-path-warning.sh`** (advisory, default) — warns loudly when a
   Write/Edit targets a path under the manifest.
@@ -74,7 +76,8 @@ whether or not a hook is enforcing it (see `hooks/hooks-policy.md`).
 ## In the experiment loop
 
 - A card lists the frozen artifacts it consumed by `id`; the verdict is only
-  trustworthy if `check_frozen.py` was green for those IDs at run time.
+  trustworthy if `check_frozen.py` was green for those IDs at run time, on the machine that ran them.
+  `NOT VERIFIED` is not green.
 - Creating a frozen artifact is itself an experiment-or-infrastructure task with
   its own card/spec (it has a seed, a config, and outputs) — so the split's
   provenance is reproducible (`reference/reproducibility-policy.md`).
