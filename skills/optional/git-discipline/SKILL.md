@@ -25,6 +25,15 @@ skill supports the workflow; it never bypasses a gate.
    `reference/autonomy-policy.md`).
 7. **When commits are requested, reference the RDD artifact** (card ID,
    infra-spec, or report) in the message, following the project's convention.
+8. **One unit per commit, named in a trailer.** End the message with
+   `Unit: <ID>` (experiment ID or infra module, exactly as its folder is
+   written), because `scripts/check.sh` uses it to match the changed files to
+   that unit's approved scope. Leave the line out when the commit belongs to no
+   unit (harness, plan, reports): a name that doesn't exist fails the check.
+9. **Branches are named `<kind>/<ID>` or `<kind>/<ID>-<slug>`**, for example
+   `exp/E012_frozen-encoder` or `infra/data-loader-retry`. Keep the ID's exact
+   upper and lower case: the check reads the unit from the branch name when a
+   commit has no trailer.
 
 A project may pre-authorize specific operations in its git policy; everything
 else stays ask-first.
@@ -50,7 +59,8 @@ else stays ask-first.
 ## Procedure
 
 1. Inspect `git status` and the diff; never overwrite uncommitted work.
-2. If a branch is needed, follow the project's naming convention; ask if none.
+2. If a branch is needed, follow the project's naming convention; if none is
+   recorded, use rule 9.
 3. For commits, fill `templates/commit-message.template` (artifact reference,
    what changed, why). **Check the diff for secrets and sensitive data first** —
    never commit data, checkpoints, tokens, or embargoed content.

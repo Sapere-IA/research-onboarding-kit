@@ -22,7 +22,7 @@ Read the one you need before acting:
 
 ## Core rules
 
-1. **Classify first.** Infrastructure → `infra-spec` + tests. Experiment → this loop. Analysis → cited report.
+1. **Classify first.** Infrastructure → `infra-spec` + tests. Experiment → this loop. Analysis → cited report. The type never removes a gate: the files the task touches can still require one.
 2. **Markdown is the source; the page is rendered.** Write `.md` from `templates/docs/`, render with `sh scripts/render.sh <file>`, never edit the HTML. The researcher reviews on the page and hands back `<name>.feedback.md` with what to change (`doc-format.md`); a feedback file is never a gate decision.
 3. **One change per card; gate declared before launch.**
 4. **No config, launcher or run before card approval (⛔ gate 1).** Smoke test passes locally before any expensive or cluster launch.

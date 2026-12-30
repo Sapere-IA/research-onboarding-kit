@@ -41,12 +41,12 @@ _Updated 2026-12-30, after the third session of the day._
 
   - **`templates/AGENTS.md.template`**: every hard rule has its reason; protected files point to `protected-paths.txt`; a PR lists every failing check; a section says how a gate is approved.
 
+  - **`classification-policy.md`**: the files a task touches can require a gate whatever its type. **Git conventions**: one unit per commit with a `Unit: <ID>` trailer, branches `<kind>/<ID>-<slug>` with the ID's exact case (goblin-mode's lowercase fallback is gone), and the `git-discipline` commit template, which the skill named but the kit never had. **`validate_structure.py`** requires every script `check.sh record` needs.
+
   No `CHANGELOG.md` entry yet: work between releases is never written there.
-- **Next:** P0 and P1 are done. P2 is under way: `instructions.md`, `questions.md` §F and `templates/AGENTS.md.template` are done. Next are the smaller items: `classification-policy.md`, git discipline (`Unit:` trailer, branch names, the goblin-mode fallback) and `validate_structure.py`. Then P3 and the release.
+- **Next:** P0, P1 and P2 are done. Start P3 in `todolist.md`: the read-only skeptic, its rules for findings, the instruction audit in `rdd-update`, `failure-learning`, and the optional compaction hook. Then the release.
 - **Notes for later tasks:**
-  - `validate_structure.py` (P2) should learn the new scripts.
   - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
-  - Branch names: goblin-mode falls back to `rdd/<id-lowercase>`, but `check_record.py` matches the ID in a branch name case-sensitively, so only `Unit:` trailers attribute that work. Settle it with the P2 git-discipline task.
 - **Not confirmed as a decision** (built this way): the enforcement proof is a script run from the kit, not a list of commands in `instructions.md`. It also tests `on-stop.sh` with a changed gate, which exits 0 with a message; the guide's "2 with a broken record" holds only for failures the agent can fix.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
   - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the enforcement proof in onboarding, `check_frozen.py` no longer failing on missing gitignored artifacts, the read-only skeptic (P3, not done yet);
@@ -59,15 +59,15 @@ _Updated 2026-12-30, after the third session of the day._
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
 
-### 2026-12-30 (3) — `instructions.md` (P2)
+### 2026-12-30 (3) — P2 finished
 
 - Rewrote `instructions.md` Phases 1, 3, 4 and 5 to follow guide §10, and wrote `scripts/prove_enforcement.sh`.
 - Found while testing it: gitignored frozen artifacts made every fresh clone, and so CI, exit 3. Changed `check_frozen.py` as the maintainer decided.
 - Added the enforcement and permission questions, `questions.md` §F21–F25, on a branch with a pull request: `main` requires one, and the earlier pushes had bypassed the rule.
-- Reworked the hard rules in `templates/AGENTS.md.template`, on a second branch stacked on the first.
+- Reworked the hard rules in `templates/AGENTS.md.template`, on a second branch stacked on the first, and finished P2 (classification, git conventions, `validate_structure.py`) on a third.
 - Maintainer confirmed the three choices left open by the last sessions (Maintainer decisions).
 - Tested on scratch installs only, not inside any harness or on GitHub.
-- Left: the rest of P2, the smaller items, then P3 and the release.
+- Left: P3 and the release.
 
 ### 2026-12-30 (2) — P1 finished
 

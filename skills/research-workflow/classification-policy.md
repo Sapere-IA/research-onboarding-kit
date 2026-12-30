@@ -46,6 +46,22 @@ Interpretation of existing results: figures, tables, paper sections, summaries.
 | creates a frozen artifact (eval split, reference checkpoint) | Infrastructure (+ frozen manifest entry) |
 | needs more than one change to be tested at once | Split into multiple experiments |
 
+## The paths can overrule the type
+
+The type decides which path to follow, never whether a gate applies. You choose
+the type yourself, so on its own it can't be a reason to skip one. Look at the
+files the task changes:
+
+| The change touches… | Whatever the type, it needs… |
+|---|---|
+| `configs/` or `launchers/` | a `start` record for that experiment (gate 1) |
+| a file in `scripts/protected-paths.txt` | the researcher, who makes the change |
+| an entry there marked `[review-only]`, such as evaluation code | an approved card or infra-spec whose scope names the file, and the researcher's review |
+
+"It's only analysis", "a trivial fix" or "just infrastructure" doesn't change
+this. If you notice halfway that the task reaches one of these files, stop at
+that point and classify again.
+
 ## Edge cases
 
 - **"Just try a quick run"** — still an experiment; even a quick run gets a card
