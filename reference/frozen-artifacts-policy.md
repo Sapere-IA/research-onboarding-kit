@@ -63,7 +63,12 @@ hooks. Each entry records identity and integrity:
   and reports any mismatch (corruption or accidental mutation) or any missing
   file. A missing artifact that is gitignored is reported as `NOT VERIFIED`
   without failing, because a fresh clone or CI never has it; so CI doesn't
-  check that data, and only a machine that holds it can. Run it before trusting an evaluation, and in the
+  check that data, and only a machine that holds it can. A folder with only
+  placeholder files (`.gitkeep`, `.keep`, `.gitignore`, `README.md`) counts as
+  missing if git ignores its contents: use `data/x/` or `data/x/*`, since a
+  pattern such as `*.bin` doesn't show it. A folder with part of its data
+  fails, because one checksum covers all of it: if some files are in git and
+  others aren't, freeze them as separate entries. Run it before trusting an evaluation, and in the
   `reproducibility-audit`. A mismatch is a stop-and-investigate event.
 - **`frozen-path-warning.sh`** (advisory, default) — warns loudly when a
   Write/Edit targets a path under the manifest.

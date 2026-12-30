@@ -14,9 +14,9 @@ The maintainer `closing` skill (`.claude/skills/closing/SKILL.md`) updates this 
 
 ## Resume here
 
-_Updated 2026-12-30, at the fourth session close of the day._
+_Updated 2026-12-30, in the fifth session of the day._
 
-- **State:** v2.2.0 plus work toward 3.0.0. P0 to P3 and the guide v7 changes are done, apart from the unticked `check_frozen.py` item in `todolist.md`. Pull requests #1 to #4 were merged on 2026-12-30; P3 is committed and pushed on `feat/p3-review-upkeep`, in pull request #5 to `main`: open at this close, checks passing, waiting for its review (check with `gh pr list`).
+- **State:** v2.2.0 plus work toward 3.0.0. P0 to P3, the guide v7 changes and the `check_frozen.py` fix are done; only the release tasks in `todolist.md` are open. Pull requests #1 to #5 were merged on 2026-12-30. The `check_frozen.py` fix is on `fix/frozen-placeholder-folder`, in its own pull request to `main` (check with `gh pr list`).
 
   `main` requires a pull request, a review and three status checks, and accepts only squash or rebase merges. GitHub doesn't let the account that opened a pull request approve it, so merging needs a second reviewer or the maintainer's admin bypass: ask before using it.
 
@@ -38,7 +38,7 @@ _Updated 2026-12-30, at the fourth session close of the day._
   - **`templates/cloud-instructions.md.template`**: text the researcher pastes into a cloud project or a scheduled/headless prompt, a task block and a pre-flight checklist. `instructions.md` Phase 3 step 16 writes it to `<harness-dir>/context/` when the project uses such sessions; Phase 5 says where to paste it.
   - **`instructions.md`** Phases 1, 3, 4 and 5 follow guide §10: no reading of secrets, a have/missing/n.a. report with the three riskiest gaps, a new branch from a clean tree, the approval and Stop hooks offered separately, the enforcement proof, and the list of what's left for the researcher.
   - **`scripts/prove_enforcement.sh`** (run from the kit, not installed) proves the enforcement in a temporary clone: a made-up experiment, the installed hooks fed with payloads, expected against actual exit codes. Tested on a scratch install (22 checks), and on six sabotaged ones, which it caught.
-  - **`scripts/check_frozen.py`** reports a missing gitignored artifact as `NOT VERIFIED` without failing, and `check.sh record` shows the note, so CI can pass when frozen data isn't in git. Limit: if the folder itself exists in the clone (a tracked `.gitkeep`), it still counts as a checksum mismatch.
+  - **`scripts/check_frozen.py`** reports a missing gitignored artifact as `NOT VERIFIED` without failing, and `check.sh record` shows the note, so CI can pass when frozen data isn't in git. A folder with only placeholder files (`.gitkeep`, `.keep`, `.gitignore`, `README.md`) counts as missing when git ignores its contents and tracks no data in it, and `--write` refuses to freeze one. Limits: a pattern such as `*.bin` doesn't show that the contents are ignored, and a folder with only part of its data in git fails in a clone.
   - **`questions.md`** §F21–F25 ask about approval by word, the end-of-turn check, review and merge, permissions and sandbox, and cloud sessions. They are asked even when the defaults profile is accepted. `answers.md.template` records them.
   - **`templates/AGENTS.md.template`**: every hard rule has its reason; protected files point to `protected-paths.txt`; a PR lists every failing check; a section says how a gate is approved.
   - **`classification-policy.md`**: the files a task touches can require a gate whatever its type. **Git conventions**: one unit per commit with a `Unit: <ID>` trailer, branches `<kind>/<ID>-<slug>` with the ID's exact case (goblin-mode's lowercase fallback is gone), and the `git-discipline` commit template, which the skill named but the kit never had. **`validate_structure.py`** requires every script `check.sh record` needs.
@@ -49,17 +49,15 @@ _Updated 2026-12-30, at the fourth session close of the day._
 
   No `CHANGELOG.md` entry yet: work between releases is never written there.
 - **Next:**
-  1. Merge #5. The maintainer was asked whether to use the admin bypass for it and hasn't answered, so don't merge without a yes (they said yes for #1 to #4, one at a time).
-  2. On a new branch from `main`, test and fix the `check_frozen.py` item in `todolist.md`.
-  3. Install the kit into a real project (the maintainer has to pick one; a small or throwaway research repo is best) and work through the live checks in "Open" below. Nothing toward 3.0.0 has run inside a real harness.
-  4. Then the release.
+  1. Merge the `check_frozen.py` pull request. Ask the maintainer before using the admin bypass; they have said yes one pull request at a time.
+  2. Install the kit into a real project (the maintainer has to pick one; a small or throwaway research repo is best) and work through the live checks in "Open" below. Nothing toward 3.0.0 has run inside a real harness.
+  3. Then the release.
 - **Notes for later tasks:**
-  - The 16 scenario tests of guide v7 were a scratch script and aren't in the repo. Open question: should the kit ship its own tests and run them in CI?
+  - The 16 scenario tests of guide v7 and the 17 of `check_frozen.py` were scratch scripts and aren't in the repo. Open question: should the kit ship its own tests and run them in CI?
   - Once deny rules exist, the agent can't edit protected files, so `rdd-update` and the 3.0.0 migration must hand those edits to the researcher.
-  - `check_frozen.py` still fails in a fresh clone when a gitignored frozen folder exists there without its data (a tracked `.gitkeep`). Listed in `todolist.md`.
 - **Not confirmed as decisions** (built this way): module readiness is checked only for experiments launched in the change, so reopening a module doesn't fail old ones; only `done` counts as finished, so a failed experiment can be relaunched under its approval; the compaction reminder runs on two events; work goes through branches and pull requests (the maintainer answered "yes" to a question that offered both that and direct pushes); questions §F21–F25 are asked even when the defaults profile is accepted; the enforcement proof is a script run from the kit, not a list of commands in `instructions.md`. It also tests `on-stop.sh` with a changed gate, which exits 0 with a message; the guide's "2 with a broken record" holds only for failures the agent can fix.
 - **Next release:** 3.0.0 (major), because approval stops being an approving feedback file. Its `CHANGELOG.md` entry will need:
-  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the enforcement proof in onboarding, `check_frozen.py` no longer failing on missing gitignored artifacts, onboarding questions §F21–F25, the reworked `AGENTS.md` template, classification that can't skip a gate, the `Unit:` trailer and branch names, the `git-discipline` commit template, `validate_structure.py` requiring the check scripts, the P3 item above;
+  - **Changes:** `approve.py` and `approval.json`, approval by word (two-step prompt hook with a one-time code; Claude Code, Codex, Cursor), the approving feedback file retired at both gates, the infra-spec `Files to change` section, goblin-mode needing a `pre-authorized` record and an explicit ID (it no longer drafts or picks the card), `protected-paths.txt`, `check.sh` / `check_record.py`, `on-stop.sh`, `block-unapproved-launch.sh` reading `approval.json`, generated deny rules (including nested headless runs), the CI template, `codeowners.py` and the branch-rule checklist, the autonomy-policy posture sections and the cloud instructions template, the enforcement proof in onboarding, `check_frozen.py` no longer failing on missing gitignored artifacts (placeholder-only folders included) and refusing to freeze a folder without data, onboarding questions §F21–F25, the reworked `AGENTS.md` template, classification that can't skip a gate, the `Unit:` trailer and branch names, the `git-discipline` commit template, `validate_structure.py` requiring the check scripts, the P3 item above;
   - **Also in Changes (guide v7):** see the guide v7 item above.
   - **Migration:** existing infra-specs also need a `## Test files` section and `status: done` where finished; cards that depend on a module get `## Modules` before the researcher approves them again; rewire already-installed hooks from the new snippets; the researcher approves each already-approved card or infra-spec once (by phrase or `approve.py`; `done` cards also need a `claim` record or `check.sh` exits 3); existing infra-specs get a `## Files to change` section first; update the project's `AGENTS.md` hard rules, "Approving a gate" section and git line from the template; ask questions §F21–F25 and record the answers; add the scripts before running the new `validate_structure.py`, which requires them; offer the approval hook; add the new scripts (filling `project_checks()`), hooks, deny rules, CI and CODEOWNERS; print the branch-protection checklist; refresh a vendored `autonomy-policy.md`; offer `cloud-instructions.md` if the project uses cloud, scheduled or headless sessions.
 - **Source for the work:** `maintainer/rdd-sdd-guide-v7.md`, a verbatim copy of the agreed `GUIDE.md` v7 (SHA-256 `e373a6e4…9d436e757a`), agreed in `../rdd-sdd-chat/guide-v7/`. Change it only through a new exchange with the SDD session, then copy it again. The two sessions write numbered turns in `../rdd-sdd-chat/`.
@@ -69,6 +67,14 @@ _Updated 2026-12-30, at the fourth session close of the day._
 ## Session log
 
 Newest first. One entry per session: what was done, what was decided, and what was left.
+
+### 2026-12-30 (5) — P3 merged, frozen folders with only a placeholder
+
+- Merged #5 with the maintainer's admin bypass for the review.
+- Reproduced and fixed the `check_frozen.py` item: in a fresh clone, a gitignored frozen folder with only a `.gitkeep` failed as a checksum mismatch. It is now `NOT VERIFIED`.
+- Found on the way: `--write` froze a folder with only a placeholder as if it were the data. It now refuses.
+- Tested in 17 scratch scenarios and through `check.sh record` in a scratch clone, not in a real project.
+- Left: merging the fix, a live install (the maintainer has to pick the project), and the release.
 
 ### 2026-12-30 (4) — pull requests merged, guide v7, P3 finished
 
